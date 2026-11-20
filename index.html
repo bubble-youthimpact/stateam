@@ -12,11 +12,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://stateam.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stateam">
 <meta property="og:title" content="Stateam">
 <meta property="og:description" content="Stateam is a sports stats app for high school players and coaches. Track your games, join your school’s teams, and see official stats, leaderboards and practice videos.">
-<link rel="canonical" href="https://stateam.app/">
 <meta property="og:url" content="https://stateam.app/">
 <meta property="og:image" content="https://stateam.app/thumbnail.png">
 <meta property="og:image:width" content="1200">
@@ -182,8 +182,8 @@ a.btn{text-decoration:none;color:inherit}
 .okmsg{background:var(--good-soft);color:var(--good);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600}
 .notice{font-size:13px;color:var(--muted);background:var(--surface2);border-radius:10px;padding:10px 12px}
 .btn:disabled{opacity:.6;cursor:default}
-.agree{margin-block:8px;display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:start;font-size:14px;color:var(--muted);cursor:pointer}
-.agree input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}
+.agree{margin-block:8px;display:grid;grid-template-columns:20px 1fr;gap:10px;align-items:center;font-size:14px;color:var(--muted);cursor:pointer}
+.agree input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .agree a{color:var(--accent);font-weight:600}
 .arow{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
 .arow:first-child{border-top:0}
@@ -318,7 +318,18 @@ form{display:flex;flex-direction:column;gap:14px}
 .pill.vd{background:var(--good-soft);color:var(--good)}
 .score{display:flex;align-items:center;justify-content:center;gap:24px;text-align:center;padding:6px 0}
 .score b{font-size:40px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+/* ---------- Responsive: never squish icons; side-by-side buttons stack before their labels wrap ---------- */
+svg,.glyph,.logo,.av,.cav,.rk,.rank,.ri{flex-shrink:0}
+.grid2:has(>.btn),.grid2:has(>.add){display:flex;flex-wrap:wrap;gap:10px}
+.grid2:has(>.btn)>.btn,.grid2:has(>.add)>.add{flex:1 1 0;min-width:max-content;white-space:nowrap}
+.actions{flex-wrap:wrap}
+/* narrow phones (≤400px): keep labels on one line instead of squishing */
+.seg button,.link,.kpi .lab,.kpi .val{white-space:nowrap}
+.crow2 .paym{display:none}
+.demo{display:grid!important;grid-template-columns:1fr 1fr}
+.demo span{grid-column:1/-1;text-align:center}
 /* ---------- Explore ---------- */
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
 .crow2{grid-template-columns:40px minmax(0,1fr) auto;padding:12px 16px}
 .crow2 .t{white-space:normal;line-height:1.3}
 .crow2 .r b{font-size:14px;color:var(--fg);white-space:nowrap}
@@ -530,6 +541,17 @@ form{display:flex;flex-direction:column;gap:14px}
   #rb-resume{position:absolute;left:0;top:0;width:100%;font-size:11pt}
   @page{margin:.6in}
 }
+/* narrow phones: placed last so these win over the section styles above */
+@media (max-width:400px){
+  .kpi{padding:12px}.kpi .lab{font-size:12px;gap:5px}.kpi .val{font-size:26px}.kpi .val small{font-size:13px;margin-left:2px}
+  .seg button{font-size:12.5px;padding:8px 3px}
+  .pr{padding:10px}.pr .v{font-size:20px}
+  .xgrid{grid-template-columns:1fr}
+  .xtool{min-height:0;display:grid;grid-template-columns:40px 1fr;column-gap:14px;row-gap:2px;align-items:start}
+  .xtool>.glyph{grid-row:1/span 3}.xtool>:not(.glyph){grid-column:2}.xtool b{margin-top:0}.xtool .m{margin-top:2px;padding-top:0}
+  .crow2{grid-template-columns:40px minmax(0,1fr)}.crow2 .r{display:none}.crow2 .paym{display:block;font-size:13px;font-weight:700;margin-top:1px}
+}
+@media (max-width:520px){.xfilters{grid-template-columns:1fr 1fr}.xfilters select:last-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -950,7 +972,7 @@ function vProfile(){
     <button class="btn block" style="margin-top:14px" data-act="editProfile">Edit profile</button></div></div>
   <section class="sec"><h2>Account</h2>
     <div class="card pad stack" style="gap:12px">
-      <dl class="kv"><dt>Signed in as</dt><dd style="overflow-wrap:anywhere">${esc(USER?.email||S.account?.email||'')}</dd><dt>Account type</dt><dd>${c?'Coach / manager':'Player'}</dd>${c&&cloud()?`<dt>Coach status</dt><dd>${S.coachApproved?'<span class="pill W">Approved</span>':'<span class="pill P">Waiting for approval</span>'}</dd>`:''}</dl>
+      <dl class="kv"><dt>Signed in as</dt><dd style="overflow-wrap:break-word;min-width:0">${esc(USER?.email||S.account?.email||'').replace('@','<wbr>@')}</dd><dt>Account type</dt><dd>${c?'Coach / manager':'Player'}</dd>${c&&cloud()?`<dt>Coach status</dt><dd>${S.coachApproved?'<span class="pill W">Approved</span>':'<span class="pill P">Waiting for approval</span>'}</dd>`:''}</dl>
       <div class="small muted" style="display:grid;grid-template-columns:20px 1fr;gap:10px"><span style="color:${c?'var(--coach)':'var(--accent)'}">${ic(c?'whistle':'profile',18)}</span><span>${c?'You can manage your school’s teams, rosters, team practices and official game stats.':'You can log your own matches and practices and join teams at your school with an invite code. Official team stats come from your coach.'}</span></div>
       <div id="outZone" class="actions" style="justify-content:stretch"><button class="btn block" data-act="signOutAsk">Log out</button></div>
       <button class="link small" style="color:var(--bad);align-self:center" data-act="delAcct">Delete account</button></div></section>
@@ -1508,7 +1530,7 @@ function cxList(){
   document.getElementById('cx-count').textContent=`${L.length} ${L.length===1?'career':'careers'}`;
   document.getElementById('cx-reset').hidden=!(c.sp!=='all'||c.cat||c.ed||c.pay||c.q);
   const clr=document.querySelector('.xsearch .clr');if(clr)clr.hidden=!c.q;
-  el.innerHTML=L.length?L.map(d=>`<button class="row crow2" data-act="openCareer" data-v="${esc(d.n)}" data-list="1"><span class="glyph${d.sp?'':' out'}">${ic(CAT_IC[d.c]||'career',20)}</span><span style="min-width:0"><div class="t">${esc(d.n)}</div><div class="m" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.sp?'<span style="color:var(--accent);font-weight:700">In sports</span> · ':''}${esc(d.c)}</div></span><span class="r"><b>${esc(d.s.replace(/\$(\d+K)–\$/,'$$$1–'))}</b><span class="m" style="font-size:12px">per year</span></span></button>`).join('')
+  el.innerHTML=L.length?L.map(d=>`<button class="row crow2" data-act="openCareer" data-v="${esc(d.n)}" data-list="1"><span class="glyph${d.sp?'':' out'}">${ic(CAT_IC[d.c]||'career',20)}</span><span style="min-width:0"><div class="t">${esc(d.n)}</div><div class="m" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.sp?'<span style="color:var(--accent);font-weight:700">In sports</span> · ':''}${esc(d.c)}</div><div class="paym">${esc(d.s.replace(/\$(\d+K)–\$/,'$$$1–'))} per year</div></span><span class="r"><b>${esc(d.s.replace(/\$(\d+K)–\$/,'$$$1–'))}</b><span class="m" style="font-size:12px">per year</span></span></button>`).join('')
     :`<div class="empty"><b>No careers match these filters</b>Try a different word or remove a filter.<div style="margin-top:12px"><button class="btn primary" data-act="cxReset">Clear filters</button></div></div>`;
 }
 function careerSheet(name,list){
@@ -1992,6 +2014,7 @@ document.addEventListener('click',e=>{
     case 'achF':UI.achFilter=v;render();break;
     case 'theme':S.theme=v;lsSet('stateam.theme',v);save();render();break;
     case 'authMode':AUTH.mode=v;AUTH.err='';AUTH.info='';renderAuth();break;
+    case 'demo':if(!useFirebase)enterDemo(v);break;
     case 'authRole':AUTH.role=v;document.querySelectorAll('.rolecard').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));break;
     case 'pwToggle':{const i=document.getElementById(b.dataset.for||'au-pw');const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';b.setAttribute('aria-label',show?'Hide password':'Show password');break}
     case 'google':googleAuth();break;
@@ -2582,6 +2605,36 @@ function newAccount(a){
   else Object.assign(st.profile,{name:a.name,school:a.school});
   return st;
 }
+
+/* ---------- Preview-only demo accounts (shown only when no Firebase config is set, so never on the live site) ---------- */
+function demoData(role){
+  const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+  const st=newAccount({role,name:role==='coach'?'Coach Park':'Minho Lee',school:'Daegu International School',email:'demo@stateam.app'});
+  const T=st.teams.find(t=>t.id==='DIS-MV-BB');
+  const R=[['Minho Lee','Center','30'],['Jiho Park','Point guard','3'],['Daniel Cho','Shooting guard','11'],['Ethan Choi','Small forward','7'],['Junseo Lim','Power forward','24'],['Ryan Shin','Point guard','5'],['Hyunwoo Kang','Center','33'],['Seojun Yoon','Shooting guard','14']];
+  T.roster=R.map(r=>r[0]);st.people={};R.forEach(([n,p,j])=>st.people[n]=[p,j]);
+  T.coach='Coach Park';T.meets='Mon, Wed, Fri · 4:00–6:00 PM';
+  if(role==='coach'){T.managed=true;Object.assign(st.coach,{title:'Head coach',sport:'basketball'})}
+  else{T.joined=true;Object.assign(st.profile,{grade:'11',sport:'basketball',position:'Center',jersey:'30'})}
+  const G=[[42,'BFS',61,55],[35,'ISB',48,52],[28,'GIFS',70,58],[21,'DMHS',66,49],[14,'BHA',57,60],[7,'FPS',72,64]];
+  const me=[[14,8,2],[11,6,3],[19,10,1],[17,9,4],[13,7,2],[21,11,3]];
+  st.games=G.map(([n,sc,us,them],gi)=>{const box={};
+    R.forEach(([nm],pi)=>{if(pi===0){const [p,r,a]=me[gi];box[nm]={points:p,rebounds:r,assists:a,minutes:28+gi%3};return}
+      const k=(gi*7+pi*5)%11;box[nm]={points:[4,9,12,6,15,2,8,10,5,7,13][k],rebounds:[2,5,3,6,4,1,7,3,5,2,4][k],assists:[3,1,5,2,4,6,1,2,3,5,2][(k+pi)%11],minutes:14+(k*3)%16}});
+    return {id:'demo-g'+gi,teamId:T.id,date:daysAgo(n),opponent:sc+' Men’s Varsity',oppTeamId:sc+'-MV-BB',us,them,result:resOf(us,them),location:gi%2?'Away':'Home',box}});
+  st.practices=[{id:'demo-p1',teamId:T.id,date:daysAgo(9),minutes:95,focus:'Zone defense and press break',notes:'Worked on our 2-3 zone rotations and breaking a full-court press. Next practice: rebounding out of the zone.',video:'',byName:'Coach Park'},
+    {id:'demo-p2',teamId:T.id,date:daysAgo(3),minutes:80,focus:'Free throws and conditioning',notes:'100 free throws each, then suicides. Team free-throw rate was 71%.',video:'',byName:'Coach Park'}];
+  if(role!=='coach'){
+    const P=[[40,'Post moves and footwork',4,6],[33,'Free throws',3,4],[26,'Rebounding drills',5,8],[19,'Pick and roll defense',4,5],[12,'Shooting off screens',5,9],[5,'Conditioning and layups',4,7],[2,'Free throws',5,6]];
+    st.logs=P.map(([n,f,r,pts],i)=>({id:'demo-l'+i,type:'practice',sport:'basketball',date:daysAgo(n),minutes:90,stats:{points:pts,rebounds:3+i%4,assists:1+i%3},teamId:'',notes:'',focus:f,rating:r}));
+    st.logs.push({id:'demo-lm',type:'match',sport:'basketball',date:daysAgo(1),minutes:29,stats:{points:16,rebounds:9,assists:2},teamId:T.id,notes:'Good game in the post.',opponent:'NLCS Men’s Varsity',oppTeamId:'NLCS-MV-BB',us:58,them:50,result:'W'});
+  }
+  return st;
+}
+function enterDemo(role){
+  USER={uid:'demo-'+role,email:'demo@stateam.app',demo:true};closeModal();
+  S=demoData(role);save();showApp();toast(role==='coach'?'You’re in the coach demo':'You’re in the player demo');
+}
 function enter(user){
   USER=user;closeModal();
   const saved=lsGet(dataKey(user.uid));
@@ -2642,7 +2695,7 @@ function renderAuth(loading){
     </form>
     <div class="or"><span>or</span></div>
     <button type="button" class="btn block gbtn" data-act="google">${GLOGO}${su?'Sign up with Google':'Continue with Google'}</button>
-    ${useFirebase?'':`<div class="notice">Preview mode. Accounts are saved in this browser only, and Google sign-in turns on once the Firebase config is added.</div>`}
+    ${useFirebase?'':`<div class="notice">Preview mode. Accounts are saved in this browser only, and Google sign-in turns on once the Firebase config is added.</div><div class="demo"><span>Just looking? Try a demo:</span><button type="button" class="btn sm" data-act="demo" data-v="player">Player</button><button type="button" class="btn sm" data-act="demo" data-v="coach">Coach</button></div>`}
     ${legalLinks()}
   </div>`;
 }
