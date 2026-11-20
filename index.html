@@ -552,6 +552,15 @@ svg,.glyph,.logo,.av,.cav,.rk,.rank,.ri{flex-shrink:0}
   .crow2{grid-template-columns:40px minmax(0,1fr)}.crow2 .r{display:none}.crow2 .paym{display:block;font-size:13px;font-weight:700;margin-top:1px}
 }
 @media (max-width:520px){.xfilters{grid-template-columns:1fr 1fr}.xfilters select:last-child{grid-column:1/-1}}
+.askbox{flex:1 1 100%}
+.rmzone.confirming .askq{flex:1 1 100%;color:var(--fg);line-height:1.45}
+.rmzone.confirming{justify-content:flex-end;row-gap:8px}
+.confirmbox .btn.danger,.rmzone.confirming .btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.confirmbox .btn:not(.danger){background:var(--surface)}
+/* bigger tap area for text links without changing how they look */
+.link:not(.backlink):not(.pageback){padding-block:8px;margin-block:-4px}
+.backlink,.pageback{padding-block:8px}
+.rmzone.confirming{gap:10px}
 </style>
 </head>
 <body>
@@ -1253,7 +1262,7 @@ function corrList(t,gameId){
     const ch=[...f.map(([k,,ab])=>[k,ab]),['minutes','MIN']].filter(([k])=>(+cur[k]||0)!==(+c.stats?.[k]||0)).map(([k,ab])=>`${ab} ${+cur[k]||0} → <b>${+c.stats?.[k]||0}</b>`);
     return `<div class="crow"><div style="min-width:0"><div class="t">${esc(c.name)} <span class="muted small">· vs. ${esc(g.opponent)}, ${fmtDate(g.date)}</span></div>
       <div class="small">${ch.length?ch.join(' · '):'No number changes'}</div>${c.message?`<div class="small muted">“${esc(c.message)}”</div>`:''}</div>
-      <div class="aact"><button class="link small" data-act="corrNo" data-id="${c.id}">Dismiss</button><button class="btn sm primary" data-act="corrYes" data-id="${c.id}">Apply</button></div></div>`}).join('')}</div></div>`;
+      <div class="aact" style="gap:10px;align-self:stretch;justify-content:flex-end;margin-top:4px"><button class="btn sm" style="background:var(--surface)" data-act="corrNo" data-id="${c.id}">Dismiss</button><button class="btn sm primary" data-act="corrYes" data-id="${c.id}">Apply</button></div></div>`}).join('')}</div></div>`;
 }
 function resolveCorrection(cid,apply){
   const c=(S.corrections||[]).find(x=>x.id===cid);if(!c)return;const g=S.games.find(x=>x.id===c.gameId);const t=S.teams.find(x=>x.id===c.teamId);
@@ -2019,7 +2028,7 @@ document.addEventListener('click',e=>{
     case 'pwToggle':{const i=document.getElementById(b.dataset.for||'au-pw');const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';b.setAttribute('aria-label',show?'Hide password':'Show password');break}
     case 'google':googleAuth();break;
     case 'forgot':forgotPw();break;
-    case 'signOutAsk':document.getElementById('outZone').innerHTML=`<span class="small muted" style="margin-right:auto;align-self:center">Log out of Stateam?</span><button class="btn" data-act="signOutNo">Cancel</button><button class="btn danger" data-act="signOut">Log out</button>`;break;
+    case 'signOutAsk':document.getElementById('outZone').innerHTML=`<div class="confirmbox askbox"><b>Log out of Stateam?</b><div class="actions"><button class="btn" data-act="signOutNo">Cancel</button><button class="btn danger" data-act="signOut">Log out</button></div></div>`;break;
     case 'signOutNo':render();break;
     case 'signOut':signOut();break;
     case 'log':logForm(v);break;
@@ -2028,7 +2037,7 @@ document.addEventListener('click',e=>{
     case 'rate':modalCtx.rating=+v;b.parentElement.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.classList.toggle('on',+x.dataset.v<=+v)});b.parentElement.querySelector('.rlab').textContent=RATE_LAB[+v];break;
     case 'openLog':logDetail(b.dataset.id);break;
     case 'editLog':logForm(null,S.logs.find(l=>l.id===b.dataset.id));break;
-    case 'delAsk':document.getElementById('delZone').innerHTML=`<span class="small muted" style="margin-right:auto;align-self:center">Delete this session?</span><button class="btn" data-act="close">Keep</button><button class="btn danger" data-act="delYes">Delete</button>`;break;
+    case 'delAsk':document.getElementById('delZone').innerHTML=`<div class="confirmbox askbox"><b>Delete this session?</b><div class="actions"><button class="btn" data-act="close">Keep</button><button class="btn danger" data-act="delYes">Delete</button></div></div>`;break;
     case 'delYes':if(cloud()){const prev=S.logs.find(x=>x.id===modalCtx.id);db.doc(`users/${USER.uid}/logs/${modalCtx.id}`).delete().catch(cfail);syncSubmission(modalCtx.id,null,prev);back();toast('Session deleted');break}S.logs=S.logs.filter(l=>l.id!==modalCtx.id);save();back();render();toast('Session deleted');break;
     case 'openTeam':if(cloud())watchTeam(b.dataset.id);teamDetail(b.dataset.id);break;
     case 'openPlayer':playerSheet(modalCtx.id,+b.dataset.i);break;
@@ -2045,13 +2054,13 @@ document.addEventListener('click',e=>{
     case 'postAnyway':modalCtx.allowDup=true;document.getElementById(v).requestSubmit();break;
     case 'showAddSelf':{modalCtx.showAdd=true;b.hidden=true;const f=document.getElementById('addSelf');f.hidden=false;f.scrollIntoView({block:'nearest',behavior:'smooth'});break}
     case 'rmAsk':{const t=team();const n=t.roster[+b.dataset.i];const linked=cloud()?!!t.ruid?.[n]:false;
-      const z=document.getElementById('rm-'+b.dataset.i);z.classList.add('confirming');z.innerHTML=`<span class="small muted" style="margin-right:auto">Remove ${esc(n)} from the roster?${linked?' They’ll lose access to this team.':''}</span><button class="link small" data-act="rmNo">Cancel</button><button class="btn sm danger" data-act="rmPlayer" data-i="${b.dataset.i}">Remove</button>`;break}
+      const z=document.getElementById('rm-'+b.dataset.i);z.classList.add('confirming');z.innerHTML=`<span class="small askq">Remove ${esc(n)} from the roster?${linked?' They’ll lose access to this team.':''}</span><button class="btn sm" style="background:var(--surface)" data-act="rmNo">Cancel</button><button class="btn sm danger" data-act="rmPlayer" data-i="${b.dataset.i}">Remove</button>`;break}
     case 'leaveAsk':{const t=team();document.getElementById('actZone').innerHTML=`<div class="confirmbox"><b>Leave ${esc(teamTitle(t))}?</b><span class="small muted">Your roster spot is freed and the team disappears from your stats. You’ll need the invite code to join again.</span><div class="actions"><button class="btn" data-act="actNo">Cancel</button><button class="btn danger" data-act="leave" data-id="${t.id}">Leave team</button></div></div>`;break}
     case 'unmanageAsk':{const t=team();document.getElementById('actZone').innerHTML=`<div class="confirmbox"><b>Stop managing ${esc(teamTitle(t))}?</b><span class="small muted">The invite code stops working and you can’t edit the team anymore. Its roster and games stay for the next coach.</span><div class="actions"><button class="btn" data-act="actNo">Cancel</button><button class="btn danger" data-act="unmanage" data-id="${t.id}">Stop managing</button></div></div>`;break}
     case 'actNo':teamDetail(modalCtx.id,modalCtx.lb);break;
     case 'rmNo':teamDetail(modalCtx.id,modalCtx.lb);break;
     case 'unlinkAsk':{const t=team();const n=t.roster[+b.dataset.i];const z=document.getElementById('rm-'+b.dataset.i);z.classList.add('confirming');
-      z.innerHTML=`<span class="small muted" style="margin-right:auto">Unlink ${esc(n)}’s account? The spot and its stats stay. They’ll need the invite code to join again.</span><button class="link small" data-act="rmNo">Cancel</button><button class="btn sm" data-act="unlink" data-i="${b.dataset.i}">Unlink</button>`;break}
+      z.innerHTML=`<span class="small askq">Unlink ${esc(n)}’s account? The spot and its stats stay. They’ll need the invite code to join again.</span><button class="btn sm" style="background:var(--surface)" data-act="rmNo">Cancel</button><button class="btn sm" data-act="unlink" data-i="${b.dataset.i}">Unlink</button>`;break}
     case 'unlink':{const t=team();if(!isCoach()||!t?.managed||!cloud())return;const n=t.roster[+b.dataset.i],rid=t.rids?.[n],u=t.ruid?.[n];if(!rid||!u)return;
       db.doc(`teams/${t.id}/roster/${rid}`).update({uid:null}).catch(cfail);db.doc(`teams/${t.id}/joins/${u}`).delete().catch(()=>{});toast(`Unlinked ${n}`);break}
     case 'rmPlayer':{const t=team();if(!t?.managed||!isCoach())return;if(cloud()){const n=t.roster[+b.dataset.i];cloudRemovePlayer(t,n);toast(`Removed ${n}`);break}const n=t.roster.splice(+b.dataset.i,1)[0];save();teamDetail(t.id);render();toast(`Removed ${n}`);break}
@@ -2061,12 +2070,12 @@ document.addEventListener('click',e=>{
     case 'openPrac':practiceDetail(b.dataset.id);break;
     case 'allPrac':pracList(b.dataset.id);break;
     case 'editPrac':{const p=(S.practices||[]).find(x=>x.id===b.dataset.id);if(p)practiceForm(p.teamId,p);break}
-    case 'pDelAsk':document.getElementById('pdelZone').innerHTML=`<span class="small muted" style="margin-right:auto;align-self:center">Delete this practice?</span><button class="btn" data-act="close">Keep</button><button class="btn danger" data-act="pDelYes">Delete</button>`;break;
+    case 'pDelAsk':document.getElementById('pdelZone').innerHTML=`<div class="confirmbox askbox"><b>Delete this practice?</b><div class="actions"><button class="btn" data-act="close">Keep</button><button class="btn danger" data-act="pDelYes">Delete</button></div></div>`;break;
     case 'pDelYes':{const p=(S.practices||[]).find(x=>x.id===modalCtx?.id);if(!p)break;
       if(cloud())db.doc(`teams/${p.teamId}/practices/${p.id}`).delete().catch(cfail);else{S.practices=S.practices.filter(x=>x.id!==p.id);save()}
       back();render();toast('Practice deleted');break}
     case 'editGame':{const g=S.games.find(x=>x.id===b.dataset.id);gameForm(g.teamId,g);break}
-    case 'gDelAsk':document.getElementById('delZone').innerHTML=`<span class="small muted" style="margin-right:auto;align-self:center">Delete this official game?</span><button class="btn" data-act="close">Keep</button><button class="btn danger" data-act="gDelYes">Delete</button>`;break;
+    case 'gDelAsk':document.getElementById('delZone').innerHTML=`<div class="confirmbox askbox"><b>Delete this official game?</b><div class="actions"><button class="btn" data-act="close">Keep</button><button class="btn danger" data-act="gDelYes">Delete</button></div></div>`;break;
     case 'gDelYes':if(cloud()){const g=S.games.find(x=>x.id===modalCtx.id);db.doc(`teams/${g.teamId}/games/${g.id}`).delete().catch(cfail);back();toast('Game deleted');break}S.games=S.games.filter(g=>g.id!==modalCtx.id);save();back();render();toast('Game deleted');break;
     case 'claimSpot':{const t=S.teams.find(x=>x.id===modalCtx.id);cloudClaimSpot(t,v);break}
     case 'approve':if(isAdmin()){b.disabled=true;b.textContent='Approving…';setApproval(b.dataset.id,true)}break;
@@ -2083,7 +2092,7 @@ document.addEventListener('click',e=>{
     case 'addMgr':mgrSheet(b.dataset.id);break;
     case 'mgrAdd':{const t=S.teams.find(x=>x.id===modalCtx.teamId);if(!t?.managed)return;b.disabled=true;b.textContent='Adding…';
       db.doc('teams/'+t.id).update({managers:FV().arrayUnion(v),['managerNames.'+v]:b.dataset.name||'Coach'}).then(()=>{toast(`${b.dataset.name||'Coach'} added`);back()}).catch(cfail);break}
-    case 'mgrRmAsk':{const z=document.getElementById('mg-'+v);const t=team();z.classList.add('confirming');z.innerHTML=`<span class="small muted" style="margin-right:auto">Remove ${esc(staffOf(t).find(m=>m.uid===v)?.name||'them')}? They’ll lose access to this team.</span><button class="link small" data-act="rmNo">Cancel</button><button class="btn sm danger" data-act="mgrRm" data-v="${v}">Remove</button>`;break}
+    case 'mgrRmAsk':{const z=document.getElementById('mg-'+v);const t=team();z.classList.add('confirming');z.innerHTML=`<span class="small askq">Remove ${esc(staffOf(t).find(m=>m.uid===v)?.name||'them')}? They’ll lose access to this team.</span><button class="btn sm" style="background:var(--surface)" data-act="rmNo">Cancel</button><button class="btn sm danger" data-act="mgrRm" data-v="${v}">Remove</button>`;break}
     case 'mgrRm':{const t=team();if(!t?.managed)return;
       const upd=v===t.coachUid?{coachUid:USER.uid,coachName:S.coach.name||'Coach',managers:FV().arrayRemove(USER.uid)}:{managers:FV().arrayRemove(v)};
       db.doc('teams/'+t.id).update(upd).then(()=>toast('Removed from this team')).catch(cfail);break}
@@ -2624,6 +2633,10 @@ function demoData(role){
     return {id:'demo-g'+gi,teamId:T.id,date:daysAgo(n),opponent:sc+' Men’s Varsity',oppTeamId:sc+'-MV-BB',us,them,result:resOf(us,them),location:gi%2?'Away':'Home',box}});
   st.practices=[{id:'demo-p1',teamId:T.id,date:daysAgo(9),minutes:95,focus:'Zone defense and press break',notes:'Worked on our 2-3 zone rotations and breaking a full-court press. Next practice: rebounding out of the zone.',video:'',byName:'Coach Park'},
     {id:'demo-p2',teamId:T.id,date:daysAgo(3),minutes:80,focus:'Free throws and conditioning',notes:'100 free throws each, then suicides. Team free-throw rate was 71%.',video:'',byName:'Coach Park'}];
+  // Sample correction requests: Minho asks for a missed 3-pointer; the coach demo also has one from Jiho.
+  const g3=st.games[2],g5=st.games[4],mb=g3.box['Minho Lee'],jb=g5.box['Jiho Park'];
+  st.corrections=[{id:g3.id+'_minho',teamId:T.id,gameId:g3.id,name:'Minho Lee',stats:{...mb,points:mb.points+2},message:'I made a 3-pointer late in the 4th quarter that isn’t in the box score. The scorebook had it as a 2.',status:'open',mine:role!=='coach'}];
+  if(role==='coach')st.corrections.push({id:g5.id+'_jiho',teamId:T.id,gameId:g5.id,name:'Jiho Park',stats:{...jb,rebounds:jb.rebounds+2},message:'I had 2 offensive rebounds in the first half that weren’t counted.',status:'open'});
   if(role!=='coach'){
     const P=[[40,'Post moves and footwork',4,6],[33,'Free throws',3,4],[26,'Rebounding drills',5,8],[19,'Pick and roll defense',4,5],[12,'Shooting off screens',5,9],[5,'Conditioning and layups',4,7],[2,'Free throws',5,6]];
     st.logs=P.map(([n,f,r,pts],i)=>({id:'demo-l'+i,type:'practice',sport:'basketball',date:daysAgo(n),minutes:90,stats:{points:pts,rebounds:3+i%4,assists:1+i%3},teamId:'',notes:'',focus:f,rating:r}));
