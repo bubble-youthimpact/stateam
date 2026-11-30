@@ -561,6 +561,9 @@ svg,.glyph,.logo,.av,.cav,.rk,.rank,.ri{flex-shrink:0}
 .link:not(.backlink):not(.pageback){padding-block:8px;margin-block:-4px}
 .backlink,.pageback{padding-block:8px}
 .rmzone.confirming{gap:10px}
+.rolecard:disabled{opacity:.45;cursor:not-allowed}
+.grid2:has(>[hidden]){grid-template-columns:1fr}
+.f[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -658,6 +661,9 @@ let S=null;
 const save=()=>{if(USER&&S&&!S.cloud)lsSet(dataKey(USER.uid),S)};
 
 const isCoach=()=>S.role==='coach';
+const isPartner=name=>SCHOOLS.some(x=>x.name===name);
+// Players whose school isn't a partner school use Stateam on their own: personal stats, awards and Explore, no team features.
+const indep=()=>!!S&&!isCoach()&&!!S.profile.school&&!isPartner(S.profile.school);
 const me=()=>isCoach()?S.coach:S.profile;
 const myName=()=>me().name||(isCoach()?'Coach':'You');
 const joinedTeams=()=>S.teams.filter(t=>t.joined);
@@ -669,7 +675,7 @@ const myTeams=()=>isCoach()?staffTeams():joinedTeams();
 const teamGames=id=>sorted(S.games.filter(g=>g.teamId===id));
 
 const UI={tab:'home',sport:null,type:'all',metric:null,achFilter:'all',team:null};
-const tabsFor=()=>[...(isCoach()?['home','teams','stats','explore','profile']:['home','teams','stats','awards','explore','profile']),...(typeof isAdmin==='function'&&isAdmin()?['admin']:[])];
+const tabsFor=()=>[...(isCoach()?['home','teams','stats','explore','profile']:indep()?['home','stats','awards','explore','profile']:['home','teams','stats','awards','explore','profile']),...(typeof isAdmin==='function'&&isAdmin()?['admin']:[])];
 
 function applyTheme(){const r=document.documentElement;const th=S?.theme||lsGet('stateam.theme');if(th==='light'||th==='dark')r.setAttribute('data-theme',th);else r.removeAttribute('data-theme')}
 let toastT;function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
@@ -706,17 +712,19 @@ function summary(sport,type='all'){
     avg:matches.length?matches.reduce((s,l)=>s+(+l.stats?.[unit]||0),0)/matches.length:0,minutes:logs.reduce((s,l)=>s+(+l.minutes||0),0)};
 }
 // Player stats (tiles, chart, records) count only official games the coach posted.
+const counts=l=>indep()?l.type==='match':!!l.official;
 function offStats(sport){
-  const g=entries().filter(e=>e.official&&e.sport===sport);const unit=SPORTS[sport].unit;const wins=g.filter(x=>x.result==='W').length;
+  const g=entries().filter(e=>counts(e)&&e.sport===sport);const unit=SPORTS[sport].unit;const wins=g.filter(x=>x.result==='W').length;
   return {games:g,n:g.length,winRate:g.length?Math.round(wins/g.length*100):null,avg:g.length?g.reduce((s,x)=>s+(+x.stats?.[unit]||0),0)/g.length:0,minutes:g.reduce((s,x)=>s+(+x.minutes||0),0)};
 }
 function sportTeams(sp){
+  if(indep())return '';
   const ts=joinedTeams().filter(t=>t.sport===sp);
   if(!ts.length)return `<div class="card steam"><span class="glyph sm">${ic('teams',20)}</span><span style="min-width:0"><div class="t">No ${SPORTS[sp].name.toLowerCase()} team yet</div><div class="m">Ask your coach for the invite code.</div></span><button class="btn sm" data-act="joinCode">Join</button></div>`;
   return ts.map(t=>{const r=teamRecord(t.id);return `<button class="card steam" data-act="openTeam" data-id="${t.id}">${logoOr(t,'sm')}<span style="min-width:0"><div class="t">${esc(teamTitle(t))}</div><div class="m">${r.n?`${recStr(r)} · `:''}${(!cloud()||t.rosterLoaded)?t.roster.length+' players':''}${t.coach?' · '+esc(t.coach):''}</div></span><span class="chev">${ic('chev',18)}</span></button>`}).join('');
 }
-const offTiles=sp=>{const o=offStats(sp);return `<div class="kpis">${tile('whistle','Official games',o.n)}${tile('trophy','Win rate',o.winRate==null?'–':o.winRate+'%')}${tile('target','Avg. '+SPORTS[sp].unit,o.n?o.avg.toFixed(1):'–','/ game')}${tile('clock','Minutes played',o.minutes,'min')}</div>`};
-function records(sport){const E=entries();return SPORTS[sport].fields.map(([k,lab])=>{let best=null;E.filter(l=>l.sport===sport&&l.official).forEach(l=>{const v=+l.stats?.[k]||0;if(!best||v>best.v)best={v,l}});return {k,lab,best}})}
+const offTiles=sp=>{const o=offStats(sp);return `<div class="kpis">${tile('whistle',indep()?'Matches':'Official games',o.n)}${tile('trophy','Win rate',o.winRate==null?'–':o.winRate+'%')}${tile('target','Avg. '+SPORTS[sp].unit,o.n?o.avg.toFixed(1):'–','/ game')}${tile('clock','Minutes played',o.minutes,'min')}</div>`};
+function records(sport){const E=entries();return SPORTS[sport].fields.map(([k,lab])=>{let best=null;E.filter(l=>l.sport===sport&&counts(l)).forEach(l=>{const v=+l.stats?.[k]||0;if(!best||v>best.v)best={v,l}});return {k,lab,best}})}
 function teamRecord(id){const g=S.games.filter(x=>x.teamId===id);const c=r=>g.filter(x=>x.result===r).length;return {n:g.length,W:c('W'),L:c('L'),D:c('D'),pf:g.reduce((s,x)=>s+(+x.us||0),0),pa:g.reduce((s,x)=>s+(+x.them||0),0)}}
 const recStr=r=>r.n?`${r.W}–${r.L}${r.D?'–'+r.D:''}`:'0–0';
 const played=b=>b&&Object.values(b).some(v=>+v>0);
@@ -745,7 +753,7 @@ function achievements(){
     ['Above the net','Record 50 volleyball kills in matches.','target',tot('volleyball','kills'),50,'kills','Volleyball'],
     ['Squad up','Join 2 teams.','teams',joinedTeams().length,2,'teams'],
     ['All-rounder','Log sessions in 2 different sports.','star',new Set(L.map(l=>l.sport)).size,2,'sports']
-  ].map(([name,desc,icon,have,need,unit,sport])=>({name,desc,icon,have:Math.min(have,need),need,unit,sport,done:have>=need,pct:Math.min(100,Math.round(have/need*100))}));
+  ].filter(a=>!(indep()&&a[0]==='Squad up')).map(([name,desc,icon,have,need,unit,sport])=>({name,desc,icon,have:Math.min(have,need),need,unit,sport,done:have>=need,pct:Math.min(100,Math.round(have/need*100))}));
 }
 
 /* ---------- shared pieces ---------- */
@@ -778,10 +786,10 @@ function playerChart(sp){
   const fields=[...SPORTS[sp].fields,['minutes','Minutes']];
   if(!UI.metric||!fields.some(f=>f[0]===UI.metric))UI.metric=SPORTS[sp].unit;
   const k=UI.metric,lab=fields.find(f=>f[0]===k)[1];
-  const src=entries().filter(l=>l.sport===sp&&l.official);
+  const src=entries().filter(l=>l.sport===sp&&counts(l));
   const pts=byDay(src.map(l=>({d:l.date,v:k==='minutes'?+l.minutes||0:+l.stats?.[k]||0,mark:l.result==='L'?'L':''}))).slice(-10);
-  return chartCard({title:'Performance trend',sub:`${k==='minutes'?'Minutes':lab} per day · official games · losses in red`,pts,avgLabel:`Avg. ${k==='minutes'?'minutes':lab.toLowerCase()} per day`,
-    select:`<select class="mini" id="metricSel" aria-label="Metric">${fields.map(([fk,fl])=>`<option value="${fk}" ${fk===k?'selected':''}>${fl}</option>`).join('')}</select>`,empty:'Your trend appears once your coach has posted two official games.'});
+  return chartCard({title:'Performance trend',sub:`${k==='minutes'?'Minutes':lab} per day · ${indep()?'matches':'official games'} · losses in red`,pts,avgLabel:`Avg. ${k==='minutes'?'minutes':lab.toLowerCase()} per day`,
+    select:`<select class="mini" id="metricSel" aria-label="Metric">${fields.map(([fk,fl])=>`<option value="${fk}" ${fk===k?'selected':''}>${fl}</option>`).join('')}</select>`,empty:indep()?'Your trend appears once you’ve logged matches on two different days.':'Your trend appears once your coach has posted two official games.'});
 }
 function sportChips(){return `<div class="chips" role="group" aria-label="Sport">${sportsUsed().map(k=>`<button class="chip" data-act="sport" data-v="${k}" aria-pressed="${k===curSport()}">${SPORTS[k].name}</button>`).join('')}</div>`}
 function logRow(l){
@@ -872,14 +880,15 @@ function schoolList(){
 const roleBadge=()=>`<span class="pill ${isCoach()?'coach':'a'}">${isCoach()?'Coach account':'Player account'}</span>`;
 
 /* ---------- player views ---------- */
-function startCard(){return `<div class="card pad stack" style="gap:12px"><div style="display:flex;gap:12px;align-items:center"><span class="glyph" style="width:44px;height:44px">${ic('teams',22)}</span><div><b style="font-size:17px">Join your team to get started</b><div class="small muted">Your sports and stats show up here once you join a team or log your first session.</div></div></div>
+function startCard(){if(indep())return `<div class="card pad stack" style="gap:12px"><div style="display:flex;gap:12px;align-items:center"><span class="glyph" style="width:44px;height:44px">${ic('pulse',22)}</span><div><b style="font-size:17px">Log your first session</b><div class="small muted">Your sports and stats show up here once you log a match or a practice.</div></div></div>
+  <div class="grid2"><button class="btn primary" data-act="log" data-v="match">${ic('plus',18)}Log a match</button><button class="btn" data-act="log" data-v="practice">${ic('cone',18)}Log practice</button></div></div>`;return `<div class="card pad stack" style="gap:12px"><div style="display:flex;gap:12px;align-items:center"><span class="glyph" style="width:44px;height:44px">${ic('teams',22)}</span><div><b style="font-size:17px">Join your team to get started</b><div class="small muted">Your sports and stats show up here once you join a team or log your first session.</div></div></div>
   <button class="btn primary block" data-act="joinCode">${ic('key',18)}Join with a code</button>
   <div class="grid2"><button class="btn" data-act="log" data-v="match">${ic('plus',18)}Log a match</button><button class="btn" data-act="log" data-v="practice">${ic('cone',18)}Log practice</button></div></div>`}
 function vHomePlayer(){
   const sp=curSport(),first=(S.profile.name||'').split(' ')[0],recent=sorted(entries()).slice(0,3),s=sp?summary(sp):null;
   const A=achievements(),done=A.filter(a=>a.done).length,next=A.filter(a=>!a.done).sort((a,b)=>b.pct-a.pct)[0];
   return `<h1>${first?`Let’s make progress, ${esc(first)}.`:'Let’s make progress.'}</h1>
-  <p class="sub">${esc(S.profile.school||'Your school')}${gradeTxt(S.profile.grade)?' · '+gradeTxt(S.profile.grade):''}</p>
+  <p class="sub">${indep()?'Your matches, practices and progress.':`${esc(S.profile.school||'Your school')}${gradeTxt(S.profile.grade)?' · '+gradeTxt(S.profile.grade):''}`}</p>
   ${!sp?startCard():`<div class="stack">${sportChips()}
   ${sportTeams(sp)}
   ${offTiles(sp)}
@@ -891,16 +900,16 @@ function vHomePlayer(){
     <span><b>${done} achievements unlocked</b><div class="small muted">${next?`Up next: ${next.name} · ${next.have} / ${next.need} ${next.unit}`:'You’ve unlocked everything.'}</div></span></button></section>`;
 }
 function vStatsPlayer(){
-  const sp=curSport();if(!sp)return `<h1>Your game, in numbers.</h1><p class="sub">Your personal stats. Official team stats come from your coach.</p>${startCard()}`;
-  const TYPES=[['all','All'],['official','Official'],['personal','My games'],['practice','Practice']];if(!TYPES.some(x=>x[0]===UI.type))UI.type='all';
+  const sp=curSport();if(!sp)return `<h1>Your game, in numbers.</h1><p class="sub">${indep()?'Every match and practice you log, in one place.':'Your personal stats. Official team stats come from your coach.'}</p>${startCard()}`;
+  const TYPES=indep()?[['all','All'],['personal','Matches'],['practice','Practice']]:[['all','All'],['official','Official'],['personal','My games'],['practice','Practice']];if(!TYPES.some(x=>x[0]===UI.type))UI.type='all';
   const logs=sorted(entries().filter(l=>l.sport===sp&&(UI.type==='all'||(UI.type==='official'&&l.official)||(UI.type==='personal'&&!l.official&&l.type==='match')||(UI.type===l.type&&UI.type==='practice'))));
-  return `<h1>Your game, in numbers.</h1><p class="sub">Your stats come from official games your coach posts. Practices and other games you log are listed below.</p>
+  return `<h1>Your game, in numbers.</h1><p class="sub">${indep()?'Your stats come from the matches you log. Practices are listed below too.':'Your stats come from official games your coach posts. Practices and other games you log are listed below.'}</p>
   <div class="stack">${sportChips()}
   ${sportTeams(sp)}
   ${offTiles(sp)}
   ${playerChart(sp)}</div>
-  <section class="sec"><div class="sechead"><h2>Personal records</h2><span class="small muted">Best official game</span></div>
-    <div class="prs">${records(sp).map(p=>`<div class="card pr"><div class="eyebrow">${p.lab}</div><div class="v">${p.best?p.best.v:'–'}</div><div class="d">${p.best?`<span class="clamp2" title="vs. ${esc(p.best.l.opponent)}">vs. ${esc(p.best.l.opponent)}</span>${fmtDate(p.best.l.date)}`:'No official games yet'}</div></div>`).join('')}</div></section>
+  <section class="sec"><div class="sechead"><h2>Personal records</h2><span class="small muted">${indep()?'Best match':'Best official game'}</span></div>
+    <div class="prs">${records(sp).map(p=>`<div class="card pr"><div class="eyebrow">${p.lab}</div><div class="v">${p.best?p.best.v:'–'}</div><div class="d">${p.best?`<span class="clamp2" title="vs. ${esc(p.best.l.opponent)}">vs. ${esc(p.best.l.opponent)}</span>${fmtDate(p.best.l.date)}`:(indep()?'No matches yet':'No official games yet')}</div></div>`).join('')}</div></section>
   <section class="sec"><div class="sechead"><h2>Session log</h2><span class="small muted num">${logs.length} entries</span></div>
     <div class="seg" role="group" aria-label="Show">${TYPES.map(([k,l])=>`<button data-act="type" data-v="${k}" aria-pressed="${UI.type===k}">${l}</button>`).join('')}</div>
     <div class="card list">${logs.length?logs.map(logRow).join(''):`<div class="empty"><b>Nothing logged here yet</b>Use the buttons below to add one.</div>`}</div>
@@ -970,19 +979,19 @@ function vTeams(){
 function vProfile(){
   const c=isCoach(),P=me();
   const trio=c?[['Teams',staffTeams().length],['Players',new Set(staffTeams().flatMap(t=>t.roster)).size],['Games',S.games.filter(g=>staffTeams().some(t=>t.id===g.teamId)).length]]
-    :[['Jersey',P.jersey?'#'+esc(P.jersey):'–'],['Teams',joinedTeams().length],['Sessions',entries().length]];
-  return `<h1>${c?'Your coach profile.':'Your athlete profile.'}</h1><p class="sub">This is how ${c?'players and other coaches':'teammates and coaches'} see you.</p>
+    :[['Jersey',P.jersey?'#'+esc(P.jersey):'–'],indep()?['Matches',entries().filter(l=>l.type==='match').length]:['Teams',joinedTeams().length],['Sessions',entries().length]];
+  return `<h1>${c?'Your coach profile.':'Your athlete profile.'}</h1><p class="sub">${indep()?'Your details and account settings.':`This is how ${c?'players and other coaches':'teammates and coaches'} see you.`}</p>
   <div class="card profile-hero"><div class="cover"></div><div class="pad" style="padding-top:0">
     <div style="display:flex;justify-content:space-between;align-items:flex-end"><div class="av">${initials(P.name)}</div><span class="pill ${c?'coach':'a'}">${c?'Coach':'Athlete'}</span></div>
     <div style="font-size:22px;font-weight:800;margin-top:8px">${esc(P.name||'Your name')}</div>
     <div class="muted">${[c?esc(P.title||'Coach'):'',SPORTS[P.sport]?.name||'',!c?esc(P.position||''):''].filter(Boolean).join(' · ')||'&nbsp;'}</div>
-    <div class="small muted">${esc(P.school||'Add your school')}${!c&&gradeTxt(P.grade)?' · '+gradeTxt(P.grade):''}</div>
+    ${indep()?'':`<div class="small muted">${esc(P.school||'Add your school')}${!c&&gradeTxt(P.grade)?' · '+gradeTxt(P.grade):''}</div>`}
     <div class="trio">${trio.map(([k,v])=>`<div><span class="eyebrow">${k}</span><b>${v}</b></div>`).join('')}</div>
     <button class="btn block" style="margin-top:14px" data-act="editProfile">Edit profile</button></div></div>
   <section class="sec"><h2>Account</h2>
     <div class="card pad stack" style="gap:12px">
       <dl class="kv"><dt>Signed in as</dt><dd style="overflow-wrap:break-word;min-width:0">${esc(USER?.email||S.account?.email||'').replace('@','<wbr>@')}</dd><dt>Account type</dt><dd>${c?'Coach / manager':'Player'}</dd>${c&&cloud()?`<dt>Coach status</dt><dd>${S.coachApproved?'<span class="pill W">Approved</span>':'<span class="pill P">Waiting for approval</span>'}</dd>`:''}</dl>
-      <div class="small muted" style="display:grid;grid-template-columns:20px 1fr;gap:10px"><span style="color:${c?'var(--coach)':'var(--accent)'}">${ic(c?'whistle':'profile',18)}</span><span>${c?'You can manage your school’s teams, rosters, team practices and official game stats.':'You can log your own matches and practices and join teams at your school with an invite code. Official team stats come from your coach.'}</span></div>
+      <div class="small muted" style="display:grid;grid-template-columns:20px 1fr;gap:10px"><span style="color:${c?'var(--coach)':'var(--accent)'}">${ic(c?'whistle':'profile',18)}</span><span>${c?'You can manage your school’s teams, rosters, team practices and official game stats.':indep()?'You can log your own matches and practices, earn awards and use Explore. Team features like rosters and official games are for partner schools.':'You can log your own matches and practices and join teams at your school with an invite code. Official team stats come from your coach.'}</span></div>
       <div id="outZone" class="actions" style="justify-content:stretch"><button class="btn block" data-act="signOutAsk">Log out</button></div>
       <button class="link small" style="color:var(--bad);align-self:center" data-act="delAcct">Delete account</button></div></section>
   <section class="sec"><h2>Appearance</h2>
@@ -1063,7 +1072,7 @@ function logForm(type,existing,draft){
     <div class="grid2"><div class="f"><label for="lf-sport">Sport</label><select id="lf-sport" name="sport">${Object.entries(SPORTS).map(([k,s])=>`<option value="${k}" ${k===sp?'selected':''}>${s.name}</option>`).join('')}</select></div>
       <div class="f"><label for="lf-date">Date</label><input id="lf-date" name="date" type="date" value="${l.date}" max="${today()}"></div></div>
     ${type==='match'?`
-      ${oppField('lf',l.opponent,l.oppTeamId)}
+      ${indep()?`<div class="f"><label for="lf-opp">Opponent</label><input id="lf-opp" name="opponent" value="${esc(l.opponent||'')}" placeholder="Team name, e.g. Gwangju FC"><input type="hidden" name="oppTeamId" value=""></div>`:oppField('lf',l.opponent,l.oppTeamId)}
       <div class="grid3"><div class="f"><label for="lf-us">Our score</label><input id="lf-us" name="us" type="number" min="0" inputmode="numeric" value="${l.us??''}"></div>
         <div class="f"><label for="lf-them">Their score</label><input id="lf-them" name="them" type="number" min="0" inputmode="numeric" value="${l.them??''}"></div>
         <div class="f"><label for="lf-res">Result</label><select id="lf-res" name="result">${Object.entries(RES).map(([k,v])=>`<option value="${k}" ${l.result===k?'selected':''}>${v}</option>`).join('')}</select></div></div>`
@@ -2116,9 +2125,9 @@ document.addEventListener('click',e=>{
       <div id="jc-err" class="err" hidden></div><div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Join team</button></div></form>`,{kind:'join',teamId:jt?.id});break}
     case 'editProfile':{const c=isCoach(),P=me();openModal(`${sheetHead('Edit profile')}<form id="profForm" novalidate>
       <div class="f"><label for="pf-name">Name</label><input id="pf-name" name="name" value="${esc(P.name)}"></div>
-      <div class="f"><label for="pf-school">School</label><select id="pf-school" name="school"><option value="">Choose your school</option>${SCHOOLS.map(s=>`<option ${P.school===s.name?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+      ${c?schoolField('pf',P.school,false):schoolField('pf',P.school&&!isPartner(P.school)?'Other':P.school)}
       ${c?`<div class="grid2"><div class="f"><label for="pf-title">Role</label><input id="pf-title" name="title" value="${esc(P.title)}" placeholder="Head coach, Team manager"></div><div class="f"><label for="pf-sport">Main sport</label><select id="pf-sport" name="sport"><option value="">None</option>${Object.entries(SPORTS).map(([k,s])=>`<option value="${k}" ${k===P.sport?'selected':''}>${s.name}</option>`).join('')}</select></div></div>`
-      :`<div class="grid2"><div class="f"><label for="pf-grade">Grade</label><input id="pf-grade" name="grade" type="number" min="1" max="12" step="1" inputmode="numeric" value="${esc(gradeNum(P.grade))}" placeholder="e.g. 10"></div><div class="f"><label for="pf-sport">Main sport</label><select id="pf-sport" name="sport"><option value="">None</option>${Object.entries(SPORTS).map(([k,s])=>`<option value="${k}" ${k===P.sport?'selected':''}>${s.name}</option>`).join('')}</select></div></div>
+      :`<div class="grid2"><div class="f" id="pf-gradewrap" ${indep()?'hidden':''}><label for="pf-grade">Grade</label><input id="pf-grade" name="grade" type="number" min="1" max="12" step="1" inputmode="numeric" value="${esc(gradeNum(P.grade))}" placeholder="e.g. 10"></div><div class="f"><label for="pf-sport">Main sport</label><select id="pf-sport" name="sport"><option value="">None</option>${Object.entries(SPORTS).map(([k,s])=>`<option value="${k}" ${k===P.sport?'selected':''}>${s.name}</option>`).join('')}</select></div></div>
       <div class="grid2"><div class="f"><label for="pf-pos">Position</label><input id="pf-pos" name="position" value="${esc(P.position)}"></div><div class="f"><label for="pf-jersey">Jersey #</label><input id="pf-jersey" name="jersey" inputmode="numeric" value="${esc(P.jersey)}"></div></div>`}
       <div id="pf-err" class="err" hidden></div><div class="actions"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Save profile</button></div></form>`,{kind:'profile'});break}
   }
@@ -2126,6 +2135,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const id=e.target.id;
   if(id==='metricSel'){UI.metric=e.target.value;render()}
+  if(e.target.dataset?.other)syncOther(e.target.dataset.other);
   if((id==='au-agree'||id==='ob-agree')&&e.target.checked&&/agree/.test(AUTH.err))authMsg();
   if(id==='lf-sport'){const cur=readLogForm();delete cur.teamId;cur.stats={};if(cur.oppTeamId){cur.opponent='';cur.oppTeamId=''}const ed=modalCtx.editId;if(ed){cur.id=ed;logForm(cur.type,cur)}else logForm(cur.type,null,cur)}
   const auto=(a,b,r)=>{const u=document.getElementById(a)?.value,t=document.getElementById(b)?.value;if(u!==''&&t!=='')document.getElementById(r).value=resOf(+u,+t)};
@@ -2143,8 +2153,9 @@ document.addEventListener('submit',e=>{
     if(Object.keys(st).every(k=>st[k]===(+cur[k]||0))&&!msg){const x=document.getElementById('cr-err');x.textContent='Change at least one number, or add a note for your coach.';x.hidden=false;return}
     saveCorrection(g.id,st,msg);back();toast('Sent to your coach');return}
   if(id==='delForm')return deleteAccount(fd);
-  if(id==='onbForm'){const name=(fd.get('name')||'').trim(),school=fd.get('school')||'';
-    if(!name)return authMsg('Enter your full name.');if(!school)return authMsg('Choose your school.');
+  if(id==='onbForm'){const name=(fd.get('name')||'').trim(),school=readSchool(fd);
+    if(!name)return authMsg('Enter your full name.');if(!school)return authMsg('Choose your school, or Other.');
+    if(!isPartner(school))AUTH.role='player';
     if(!fd.get('agree'))return authMsg('To continue, agree to the Privacy Policy and Terms of Service.');
     if(db){S=cloudBlank();createUserDoc({role:AUTH.role,name,school,agreed:true}).then(startSync).then(()=>{showApp();toast('Welcome to Stateam')}).catch(e=>{console.warn(e);authMsg('Couldn’t create your profile. Check your connection and try again.')});return}
     S=newAccount({role:AUTH.role,name,school,email:USER.email});save();showApp();toast('Welcome to Stateam');return}
@@ -2685,8 +2696,21 @@ function showAuth(){
   const el=document.getElementById('auth');el.hidden=false;renderAuth();
 }
 
-const schoolOptions=val=>{const cities=[...new Set(SCHOOLS.map(x=>x.city))];
-  return `<option value="">Choose your school</option>${cities.map(c=>`<optgroup label="${c}">${SCHOOLS.filter(x=>x.city===c).map(x=>`<option ${x.name===val?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`};
+const schoolOptions=(val,other=true)=>{const cities=[...new Set(SCHOOLS.map(x=>x.city))];
+  return `<option value="">Choose your school</option>${cities.map(c=>`<optgroup label="${c}">${SCHOOLS.filter(x=>x.city===c).map(x=>`<option ${x.name===val?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}${other?`<optgroup label="Other"><option value="Other" ${val==='Other'?'selected':''}>Other</option></optgroup>`:''}`};
+// School field with a "My school isn't listed" choice that opens a free-text name (players only).
+const OTHER_HINT='Not a student at one of these schools? Choose Other.';
+const OTHER_ON='You’ll get your own stats, awards and Explore. Teams and coach accounts are for the schools listed.';
+function schoolField(pfx,sel,allowOther=true){const on=sel==='Other';
+  return `<div class="f"><label for="${pfx}-school">School</label><select id="${pfx}-school" name="school" data-other="${pfx}">${schoolOptions(sel,allowOther)}</select>${allowOther?`<div class="small muted" id="${pfx}-schint">${on?OTHER_ON:OTHER_HINT}</div>`:''}</div>`}
+function syncOther(pfx){const sel=document.getElementById(pfx+'-school');if(!sel)return;const on=sel.value==='Other';
+  const h=document.getElementById(pfx+'-schint');if(h)h.textContent=on?OTHER_ON:OTHER_HINT;
+  const g=document.getElementById(pfx+'-gradewrap');if(g)g.hidden=on;
+  document.querySelectorAll('.rolecard[data-v=coach]').forEach(x=>{x.disabled=on;x.setAttribute('aria-disabled',on)});
+  if(on&&AUTH.role==='coach'){AUTH.role='player';document.querySelectorAll('.rolecard').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==='player'))}}
+const readSchool=fd=>fd.get('school')||'';
+// What to show where a school name goes: nothing for people who chose Other.
+const schoolTxt=n=>n==='Other'?'':n;
 const roleCards=()=>`<div class="f"><label>I’m a</label><div class="roles" role="group" aria-label="Account type">${[
   ['player','profile','Player','Log my own stats and join my school’s teams'],
   ['coach','whistle','Coach or manager','Run teams and post official game stats']
@@ -2708,7 +2732,7 @@ function renderAuth(loading){
     <div class="seg" role="group" aria-label="Log in or sign up">${[['login','Log in'],['signup','Sign up']].map(([k,l])=>`<button type="button" data-act="authMode" data-v="${k}" aria-pressed="${AUTH.mode===k}">${l}</button>`).join('')}</div>
     <form id="authForm" novalidate>
       ${su?roleCards()+`<div class="f"><label for="au-name">Full name</label><input id="au-name" name="name" autocomplete="name" value="${name}" placeholder="e.g. Alex Lee"></div>
-      <div class="f"><label for="au-school">School</label><select id="au-school" name="school">${schoolOptions(school)}</select></div>`:''}
+      ${schoolField('au',school)}`:''}
       <div class="f"><label for="au-email">Email</label><input id="au-email" name="email" type="email" autocomplete="email" inputmode="email" value="${email}" placeholder="you@school.org"></div>
       <div class="f"><div class="sechead"><label for="au-pw">Password</label>${su?'':`<button type="button" class="link small" data-act="forgot">Forgot password?</button>`}</div>
         <div class="pwrap"><input id="au-pw" name="password" type="password" autocomplete="${su?'new-password':'current-password'}" placeholder="${su?'At least 8 characters':''}"><button type="button" class="link small" data-act="pwToggle" aria-label="Show password">Show</button></div></div>
@@ -2721,6 +2745,7 @@ function renderAuth(loading){
     ${useFirebase?'':`<div class="notice">Preview mode. Accounts are saved in this browser only, and Google sign-in turns on once the Firebase config is added.</div><div class="demo"><span>Just looking? Try a demo:</span><button type="button" class="btn sm" data-act="demo" data-v="player">Player</button><button type="button" class="btn sm" data-act="demo" data-v="coach">Coach</button></div>`}
     ${legalLinks()}
   </div>`;
+  if(su)syncOther('au');
 }
 function showOnboarding(){
   document.querySelector('.app').hidden=true;document.querySelector('nav.tabs').hidden=true;
@@ -2730,12 +2755,13 @@ function showOnboarding(){
     <div><h1>Finish setting up.</h1><p class="sub" style="margin:4px 0 0">${USER.email?`Signed in as ${esc(USER.email)}. `:''}Tell us who you are so we can show the right tools.</p></div>
     <form id="onbForm" novalidate>${roleCards()}
       <div class="f"><label for="ob-name">Full name</label><input id="ob-name" name="name" autocomplete="name" value="${esc(USER.name||'')}"></div>
-      <div class="f"><label for="ob-school">School</label><select id="ob-school" name="school">${schoolOptions('')}</select></div>
+      ${schoolField('ob','')}
       ${agreeBox('ob-agree')}
       ${msgs()}
       <button class="btn primary block" type="submit">Continue</button></form>
     <button type="button" class="link small" style="align-self:center" data-act="signOut">Use a different account</button>
   </div>`;
+  syncOther('ob');
 }
 function authMsg(err,info){AUTH.err=err||'';AUTH.info=info||'';const e=document.getElementById('auth-err'),i=document.getElementById('auth-info');
   if(e){e.textContent=AUTH.err;e.hidden=!AUTH.err}if(i){i.textContent=AUTH.info;i.hidden=!AUTH.info}}
@@ -2750,9 +2776,10 @@ async function localAuth(mode,email,pw){
 async function doAuth(fd){
   if(AUTH.busy)return;
   const su=AUTH.mode==='signup',email=(fd.get('email')||'').trim().toLowerCase(),pw=fd.get('password')||'';
-  if(su){const name=(fd.get('name')||'').trim(),school=fd.get('school')||'';
+  if(su){const name=(fd.get('name')||'').trim(),school=readSchool(fd);
     if(!name)return authMsg('Enter your full name.');
-    if(!school)return authMsg('Choose your school.');
+    if(!school)return authMsg('Choose your school, or Other.');
+    if(!isPartner(school))AUTH.role='player';
     if(!/^\S+@\S+\.\S+$/.test(email))return authMsg('Enter a valid email address.');
     if(pw.length<8)return authMsg('Use at least 8 characters for your password.');
     if(pw!==(fd.get('password2')||''))return authMsg('The two passwords don’t match.');
@@ -2775,7 +2802,7 @@ async function googleAuth(){
   if(!useFirebase)return authMsg('Google sign-in turns on once the Firebase config is added. Use email for now.');
   if(AUTH.mode==='signup'){const f=document.getElementById('authForm');const fd=new FormData(f);
     if(!fd.get('agree'))return authMsg('To sign up with Google, first agree to the Privacy Policy and Terms of Service.');
-    if(fd.get('school'))AUTH.pending={role:AUTH.role,name:(fd.get('name')||'').trim(),school:fd.get('school'),agreed:true}}
+    const sch=readSchool(fd);if(sch){if(!isPartner(sch))AUTH.role='player';AUTH.pending={role:AUTH.role,name:(fd.get('name')||'').trim(),school:sch,agreed:true}}}
   authMsg();
   try{await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
   catch(e){AUTH.pending=null;authMsg(AUTH_ERR[e?.code]||'Google sign-in didn’t finish. Try again.')}
