@@ -1472,7 +1472,17 @@ const CASES=[
  skills:['Leadership','Generosity','Communication','Persistence'],
  lessons:['You can start building your next chapter while you’re still playing.','A personal loss became the reason for his life’s work.','Your platform as an athlete can help people far beyond the court.'],
  careers:['Nonprofit Program Manager','Healthcare Administrator','Fundraising Manager'],
- sources:[['Mutombo announces retirement after knee injury (FIBA, 2009)','https://www.fiba.basketball/en/news/cod-usa-mutombo-announces-retirement-after-knee-injury'],['DRC mourns NBA legend Dikembe Mutombo (Mwananchi, 2024)','https://mwananchi.co.tz/kenya/sports/basketball/drc-mourns-nba-legend-dikembe-mutombo-4783264']]}
+ sources:[['Mutombo announces retirement after knee injury (FIBA, 2009)','https://www.fiba.basketball/en/news/cod-usa-mutombo-announces-retirement-after-knee-injury'],['DRC mourns NBA legend Dikembe Mutombo (Mwananchi, 2024)','https://mwananchi.co.tz/kenya/sports/basketball/drc-mourns-nba-legend-dikembe-mutombo-4783264']]},
+{id:'shaquille-oneal',name:'Shaquille O’Neal',ini:'SO',sport:'Basketball',role:'Center · Orlando, LA Lakers, Miami and others',type:'Injury',
+ headline:'He kept going back to school during and after his career, and built a second life in TV and business.',
+ setback:'O’Neal was a 15-time NBA All-Star and four-time champion. In his 19th season, with the Boston Celtics, he hurt his right Achilles and played in only two of the team’s last 35 regular-season games. Doctors recommended surgery with a recovery of about nine months, and he chose to retire instead. He announced it on June 1, 2011, at 39.',
+ quote:['Nineteen years baby.','Shaquille O’Neal, announcing his retirement'],
+ next:'He had left LSU early for the NBA but went back to finish his bachelor’s degree in 2000, and earned an MBA from the University of Phoenix in 2005 while still playing. A year after retiring he completed a doctorate in education at Barry University in Florida. He joined TNT’s Inside the NBA as an analyst in 2011, joined the Papa John’s board of directors in 2019, and in 2023 became Reebok’s first president of basketball, setting the brand’s direction and building ties with teams and athletes.',
+ timeline:[['2000','Finished his bachelor’s degree at LSU'],['2005','Earned an MBA while still playing'],['2011','Retired at 39 after an Achilles injury'],['2011','Joined TNT’s Inside the NBA as an analyst'],['2012','Earned a doctorate in education from Barry University'],['2019','Joined the Papa John’s board of directors'],['2023','Became Reebok’s president of basketball']],
+ skills:['Charisma','Communication','Confidence','Work ethic'],
+ lessons:['Finishing school while you’re still playing keeps more doors open when the playing stops.','Being comfortable in front of cameras and crowds is a skill that carries straight into media and business.','A famous name opens doors, but the degrees and the boardroom work are what kept him in the room.'],
+ careers:['Sports Broadcaster / Commentator','Entrepreneurship / Sports Business','Brand Manager'],
+ sources:[['Shaquille O’Neal (Wikipedia)','https://en.wikipedia.org/wiki/Shaquille_O%27Neal'],['Shaquille O’Neal announces retirement (ESPN, 2011)','https://www.espn.com/boston/nba/news/story?id=6615886'],['Shaq earns doctorate in education at Barry (AP, 2012)','https://m.washingtontimes.com/news/2012/may/5/shaq-earns-doctorate-in-education-at-barry-in-fla/'],['Former NBA star Shaquille O’Neal joins Papa John’s board (UPI, 2019)','https://www.upi.com/Top_News/US/2019/03/22/Former-NBA-star-Shaquille-ONeal-joins-Papa-Johns-board/1431553265701/'],['Shaq, Allen Iverson return to Reebok (USA Today, 2023)','https://ca.sports.yahoo.com/news/shaq-allen-iverson-return-reebok-162845367.html']]}
 ];
 /* ---------- Explore: career quiz, careers, resume builder, case studies ---------- */
 const CAREER_CATS=[...new Set(CAREERS.map(c=>c.c))].sort();
@@ -1574,12 +1584,12 @@ function caseSheet(id){
     <div class="xsec"><h3>${c.type==='Injury'?'The setback':'The decision'}</h3><p>${esc(c.setback)}</p></div>
     ${c.quote?`<blockquote class="quote">“${esc(c.quote[0])}”<cite>${esc(c.quote[1])}</cite></blockquote>`:''}
     <div class="xsec"><h3>What came next</h3><p>${esc(c.next)}</p></div>
-    <div><div class="eyebrow" style="margin-bottom:10px">Timeline</div><ol class="tl">${c.timeline.map(([y,t])=>`<li><b>${y}</b><span>${esc(t)}</span></li>`).join('')}</ol></div>
+    <div style="padding-inline:16px"><div class="eyebrow" style="margin-bottom:10px">Timeline</div><ol class="tl">${c.timeline.map(([y,t])=>`<li><b>${y}</b><span>${esc(t)}</span></li>`).join('')}</ol></div>
     <div class="xsec"><h3>What carried over from sport</h3><div class="tagrow">${c.skills.map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div></div>
     <div class="xsec"><h3>What you can take from it</h3><ul class="bul">${c.lessons.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>
     ${c.careers.length?`<div><div class="eyebrow" style="margin-bottom:8px">Careers like this</div><div class="card list" style="box-shadow:none">${c.careers.map(n=>{const d=career(n);return d?`<button class="row" data-act="openCareer" data-v="${esc(n)}"><span class="glyph">${ic('career',20)}</span><span style="min-width:0"><div class="t">${esc(n)}</div><div class="m">${esc(d.c)} · ${esc(d.s)}</div></span>${ic('chev',18)}</button>`:''}).join('')}</div></div>`:''}
     ${c.field?`<button class="btn block" data-act="cxField" data-v="${esc(c.field)}">${ic('career',18)}Explore ${esc(c.field)} careers</button>`:''}
-    <div><div class="eyebrow" style="margin-bottom:8px">Sources</div><ul class="srcs">${c.sources.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a></li>`).join('')}</ul></div>
+    <div style="padding-inline:16px"><div class="eyebrow" style="margin-bottom:8px">Sources</div><ul class="srcs">${c.sources.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a></li>`).join('')}</ul></div>
   </div>`,{kind:'case',id});
 }
 
