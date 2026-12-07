@@ -2440,6 +2440,7 @@ async function deleteAccount(fd){
   try{
     if(provider()==='password'){const pw=fd.get('password')||'';if(!pw){busy(false);return err('Enter your password.')}
       await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw))}
+    else if(NATIVE)await u.reauthenticateWithCredential(await googleCredential());
     else await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
   }catch(e){busy(false);return err(AUTH_ERR[e?.code]||'Couldn’t confirm it’s you. Try again.')}
   const uid=USER.uid;
@@ -2684,6 +2685,7 @@ function signOut(){
   lsDel('stateam.session');unsubAll();USER=null;S=null;closeModal();
   AUTH.mode='login';AUTH.err='';AUTH.info='';
   if(fbAuth)fbAuth.signOut().catch(()=>{});
+  if(NATIVE)nativeCall('FirebaseAuthentication','signOut').catch(()=>{});
   showAuth();
 }
 function showApp(){
@@ -2718,8 +2720,8 @@ const roleCards=()=>`<div class="f"><label>I’m a</label><div class="roles" rol
 const msgs=()=>`<div id="auth-err" class="err" ${AUTH.err?'':'hidden'}>${esc(AUTH.err)}</div><div id="auth-info" class="okmsg" ${AUTH.info?'':'hidden'}>${esc(AUTH.info)}</div>`;
 
 const POLICY_VERSION='2026-11-02';
-const legalLinks=()=>`<div class="legal"><a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a><span aria-hidden="true">·</span><a href="terms/" target="_blank" rel="noopener">Terms of Service</a></div>`;
-const agreeBox=id=>`<label class="agree" for="${id}"><input type="checkbox" id="${id}" name="agree" value="1"><span>I agree to the <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a> and <a href="terms/" target="_blank" rel="noopener">Terms of Service</a>.</span></label>`;
+const legalLinks=()=>`<div class="legal"><a href="https://stateam.app/privacy/" target="_blank" rel="noopener">Privacy Policy</a><span aria-hidden="true">·</span><a href="https://stateam.app/terms/" target="_blank" rel="noopener">Terms of Service</a></div>`;
+const agreeBox=id=>`<label class="agree" for="${id}"><input type="checkbox" id="${id}" name="agree" value="1"><span>I agree to the <a href="https://stateam.app/privacy/" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://stateam.app/terms/" target="_blank" rel="noopener">Terms of Service</a>.</span></label>`;
 function renderAuth(loading){
   const el=document.getElementById('auth');
   if(loading){el.innerHTML=`<div class="auth"><div class="authbrand">${LOGO}Stateam</div><p class="muted">Loading…</p></div>`;return}
@@ -2798,13 +2800,28 @@ async function doAuth(fd){
   }catch(e){AUTH.pending=null;authMsg(AUTH_ERR[e?.code]||'Something went wrong. Try again.')}
   finally{setBusy(false)}
 }
+// Android/iOS app (Capacitor): Google sign-in runs natively, then the ID token signs in the Firebase web SDK.
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const nativeCall=(plugin,method,opts={})=>Capacitor.nativePromise(plugin,method,opts);
+async function googleCredential(){
+  const r=await nativeCall('FirebaseAuthentication','signInWithGoogle',{skipNativeAuth:true});
+  const t=r&&r.credential&&r.credential.idToken;if(!t)throw {code:'auth/popup-closed-by-user'};
+  return firebase.auth.GoogleAuthProvider.credential(t)}
+const googleSignIn=async()=>NATIVE?fbAuth.signInWithCredential(await googleCredential()):fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+// Android back button: close the pop-up, then leave the Explore page, then go Home, then exit.
+if(NATIVE)try{Capacitor.nativeCallback('App','addListener',{eventName:'backButton'},()=>{
+  const m=document.getElementById('modal');
+  if(m&&m.innerHTML){modalStack.length?back():dismiss();return}
+  if(S&&UI.tab==='explore'&&UI.ex){UI.ex='';render();window.scrollTo(0,0);return}
+  if(S&&UI.tab!=='home'){UI.tab='home';render();window.scrollTo(0,0);return}
+  nativeCall('App','exitApp').catch(()=>{})})}catch(e){}
 async function googleAuth(){
   if(!useFirebase)return authMsg('Google sign-in turns on once the Firebase config is added. Use email for now.');
   if(AUTH.mode==='signup'){const f=document.getElementById('authForm');const fd=new FormData(f);
     if(!fd.get('agree'))return authMsg('To sign up with Google, first agree to the Privacy Policy and Terms of Service.');
     const sch=readSchool(fd);if(sch){if(!isPartner(sch))AUTH.role='player';AUTH.pending={role:AUTH.role,name:(fd.get('name')||'').trim(),school:sch,agreed:true}}}
   authMsg();
-  try{await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
+  try{await googleSignIn()}
   catch(e){AUTH.pending=null;authMsg(AUTH_ERR[e?.code]||'Google sign-in didn’t finish. Try again.')}
 }
 async function forgotPw(){
