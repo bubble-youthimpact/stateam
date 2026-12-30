@@ -564,6 +564,45 @@ svg,.glyph,.logo,.av,.cav,.rk,.rank,.ri{flex-shrink:0}
 .rolecard:disabled{opacity:.45;cursor:not-allowed}
 .grid2:has(>[hidden]){grid-template-columns:1fr}
 .f[hidden]{display:none}
+/* Phones with a notch or Dynamic Island (the iPhone app): keep content clear of the status bar */
+body{padding-top:env(safe-area-inset-top,0px)}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30;pointer-events:none}
+.sheet{max-height:min(92vh,calc(100vh - env(safe-area-inset-top,0px) - 12px))}
+/* Phones: 16px text in fields stops iPhone zooming in when you tap one */
+@media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
+/* Two fields side by side always get equal halves, whatever is inside */
+.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.grid2:has(>[hidden]){grid-template-columns:minmax(0,1fr)}
+/* iPhone date fields: same size and look as the other fields */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+.f input[type=date]{height:46px;line-height:22px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+@media (min-width:421px){#rb .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* Pop-ups only scroll up and down, never sideways */
+.sheet{overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.scrim{touch-action:pan-y}
+/* Good Things Bank */
+.gbcard{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:16px;text-align:left;cursor:pointer;color:inherit;font:inherit;width:100%}
+.gbcard b{font-size:16px;font-weight:800}
+.gbcard .d{display:block;font-size:13px;color:var(--muted);line-height:1.4;margin-top:2px}
+.gbcard .chev{color:var(--muted);display:grid}
+.gbtop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.pill.new{background:var(--accent-soft);color:var(--accent)}
+.gbtext{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.gbremember{background:var(--accent-soft);border-color:transparent;box-shadow:none}
+.gbremember .gbtext{font-size:16px;font-weight:600}
+.gbmeta{display:flex;justify-content:flex-end;margin-top:-4px}
+.gbideas{flex-wrap:wrap;overflow:visible}
+.gbideas[hidden]{display:none}
+.gbrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:13px 16px;border-top:1px solid var(--line)}
+.gbrow:first-child{border-top:0}
+.gbrow .rmzone{flex:0 0 auto}
+.gbrow:has(.rmzone.confirming){flex-wrap:wrap}
+.gbrow .rmzone.confirming{flex:1 1 100%}
+.gbcall{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:13px 16px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.gbcall:first-child{border-top:0}
+.gbcall b,.gbcall .small{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -614,6 +653,8 @@ const I={
   book:'<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
+  heart:'<path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z"/>',
+  phone:'<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
   ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   ball_basketball:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.7 5.7C8 7.8 9.3 9.9 9.3 12s-1.3 4.2-3.6 6.3M18.3 5.7C16 7.8 14.7 9.9 14.7 12s1.3 4.2 3.6 6.3"/>',
   ball_football:'<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.9 2.8-1.5 4.6H9.6l-1.5-4.6z"/><path d="M12 7.6V3.2M15.9 10.4l4.2-1.4M14.4 15l2.6 3.6M9.6 15L7 18.6M8.1 10.4L3.9 9"/>',
@@ -677,7 +718,13 @@ const teamGames=id=>sorted(S.games.filter(g=>g.teamId===id));
 const UI={tab:'home',sport:null,type:'all',metric:null,achFilter:'all',team:null};
 const tabsFor=()=>[...(isCoach()?['home','teams','stats','explore','profile']:indep()?['home','stats','awards','explore','profile']:['home','teams','stats','awards','explore','profile']),...(typeof isAdmin==='function'&&isAdmin()?['admin']:[])];
 
-function applyTheme(){const r=document.documentElement;const th=S?.theme||lsGet('stateam.theme');if(th==='light'||th==='dark')r.setAttribute('data-theme',th);else r.removeAttribute('data-theme')}
+function applyTheme(){const r=document.documentElement;const th=S?.theme||lsGet('stateam.theme');if(th==='light'||th==='dark')r.setAttribute('data-theme',th);else r.removeAttribute('data-theme');syncBars()}
+// In the phone app: status bar icons dark on the light theme, light on the dark theme.
+function syncBars(){const C=window.Capacitor;if(!(C&&C.isNativePlatform&&C.isNativePlatform()))return;
+  const th=document.documentElement.getAttribute('data-theme'),dark=th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  const st=dark?'DARK':'LIGHT';if(syncBars.last===st)return;syncBars.last=st;
+  C.nativePromise('SystemBars','setStyle',{style:st}).catch(()=>{})}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncBars)}catch(e){}
 let toastT;function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
 
 /* ---------- derived ---------- */
@@ -1509,12 +1556,14 @@ function caseRow(c){return `<button class="case" data-act="openCase" data-v="${c
 function vExplore(){
   if(UI.ex==='careers')return vCareers();
   if(UI.ex==='cases')return vCases();
+  if(UI.ex==='good')return vGood();
   const q=S.quiz,r=S.resume,rd=resumeDone(r);
   const tool=(k,icon,t,d,m)=>`<button class="card xtool" data-act="exOpen" data-v="${k}"><span class="glyph">${ic(icon,22)}</span><b>${t}</b><span class="d">${d}</span><span class="m">${m}</span></button>`;
   return `<h1>Explore what’s next.</h1><p class="sub">${isCoach()?'Career tools to help your players plan life after high school sports.':'Find careers that fit what you’ve built in sports, and get ready for them.'}</p>
   <div class="stack">
     ${q?.top?.length?`<div><div class="sechead" style="margin-bottom:8px"><div class="eyebrow">Your top career matches</div><button class="link small" data-act="exOpen" data-v="quiz">Retake quiz</button></div>
       <div class="card list">${q.top.slice(0,3).map((x,i)=>careerRow(x.n,i)).join('')}</div></div>`:''}
+    ${goodCard()}
     <div class="xgrid">
       ${tool('quiz','quiz','Career quiz','Answer 11 questions and get careers matched to you.',q?.top?.length?'See your results':'About 5 minutes')}
       ${tool('careers','career','Explore careers','Pay, skills and how to get there for each career.',`${CAREERS.length} careers`)}
@@ -1524,6 +1573,71 @@ function vExplore(){
     <div><div class="sechead" style="margin-bottom:8px"><div class="eyebrow">Athletes who made the jump</div><button class="link small" data-act="exOpen" data-v="cases">See all</button></div>
       <div class="card list">${CASES.slice(0,3).map(caseRow).join('')}</div></div>
   </div>`;
+}
+
+
+/* Good Things Bank: one good thing a day, saved to the account (users/{uid}/tools/good) */
+const GB_MAX=200,GB_MIN=3;
+const GB_IDEAS=[['A rep I nailed','I nailed '],['Helped a teammate','I helped '],['Kept going','I kept going when '],['Was kind','I was kind to '],['Learned something','I learned '],['Rested well','I took care of myself by ']];
+const GB_CRISIS=/kill(ing)? myself|suicid|end it all|want(ing)? to die|don[’']?t want to be here|do not want to be here|hurt(ing)? myself|self[- ]?harm|cutting myself|no reason to live/i;
+const gbEntries=()=>((S.good=S.good||{entries:{}}).entries);
+const gbList=()=>Object.entries(gbEntries()).map(([date,e])=>({date,...e})).sort((a,b)=>a.date<b.date?1:-1);
+function gbDay(d){const t=today();if(d===t)return 'Today';
+  const y=new Date(t+'T00:00');y.setDate(y.getDate()-1);
+  if(d===new Date(y.getTime()-y.getTimezoneOffset()*6e4).toISOString().slice(0,10))return 'Yesterday';
+  return new Date(d+'T00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+const gbMonth=d=>new Date(d+'T00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+function gbSave(){
+  if(cloud())db.doc(`users/${USER.uid}/tools/good`).set({data:S.good,updatedAt:now()}).catch(e=>{console.warn('good',e);toast('Couldn’t save. Check your connection and try again.')});
+  else save();
+}
+function goodCard(){const n=gbList().length,done=!!gbEntries()[today()];
+  return `<button class="card gbcard" data-act="exOpen" data-v="good"><span class="glyph">${ic('heart',22)}</span><span style="min-width:0"><span class="gbtop"><b>Good Things Bank</b><span class="pill ${n?'sp':'new'}">${n?`${n} saved`:'New'}</span></span><span class="d">${done?'Today’s good thing is saved. Tap to read your bank.':'Add one good thing you did today.'}</span></span><span class="chev">${ic('chev',18)}</span></button>`}
+function vGood(){
+  return exHead('Good Things Bank','Save one good thing you did each day, on or off the field. Big or small, it counts. On tough days, read them back to remember what you’re capable of.')+'<div class="stack" id="gb"></div>';
+}
+function gbRender(){const el=document.getElementById('gb');if(!el)return;
+  const L=gbList(),t=today(),mo=t.slice(0,7),cur=gbEntries()[t];
+  const past=L.filter(e=>e.date!==t);
+  const editing=UI.gbEdit||!cur;
+  if(past.length>=GB_MIN&&!past.some(e=>e.date===UI.gbPick))UI.gbPick=past[Math.floor(Math.random()*past.length)].date;
+  const pick=past.length>=GB_MIN?past.find(e=>e.date===UI.gbPick):null;
+  const GB_PAGE=10,shown=L.slice(0,UI.gbShow||GB_PAGE),more=L.length-shown.length;
+  const groups=[];shown.forEach(e=>{const m=gbMonth(e.date);let g=groups[groups.length-1];if(!g||g.m!==m)groups.push(g={m,items:[]});g.items.push(e)});
+  const draft=UI.gbEdit&&cur?cur.text:(UI.gbDraft||'');
+  el.innerHTML=`<div class="kpis">${tile('heart','Total saved',L.length)}${tile('flame','This month',L.filter(e=>e.date.startsWith(mo)).length)}</div>
+  <div class="card pad stack" style="gap:12px">
+    <div class="sechead"><div class="eyebrow">Today</div><span class="small muted">${new Date(t+'T00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</span></div>
+    ${editing?`<form id="gbForm" class="stack" style="gap:10px" novalidate>
+      <div class="f" style="margin:0"><label for="gb-text" class="sr">Your good thing</label><textarea id="gb-text" name="text" maxlength="${GB_MAX}" rows="3" placeholder="What’s one good thing you did today?">${esc(draft)}</textarea></div>
+      <div class="gbmeta"><span class="small muted" id="gb-count" aria-live="polite">0/${GB_MAX}</span></div>
+      <div class="chips gbideas" id="gb-ideas" role="group" aria-label="Ideas">${GB_IDEAS.map(([l],i)=>`<button type="button" class="chip sm" data-act="gbIdea" data-v="${i}">${esc(l)}</button>`).join('')}</div>
+      <div class="err" id="gb-err" hidden></div>
+      <div class="actions">${UI.gbEdit&&cur?`<button type="button" class="btn" style="background:var(--surface)" data-act="gbCancel">Cancel</button>`:''}<button type="submit" class="btn primary" id="gb-save" disabled>Save</button></div>
+    </form>`:`<p class="gbtext">${esc(cur.text)}</p><div class="actions"><button class="btn sm" style="background:var(--surface)" data-act="gbEdit">${ic('edit',16)}Edit</button></div>`}
+  </div>
+  ${pick?`<div class="card pad stack gbremember" style="gap:8px"><div class="eyebrow">Remember this</div><p class="gbtext">${esc(pick.text)}</p><div class="sechead" style="align-items:center"><span class="small muted">${esc(gbDay(pick.date))}${pick.date.slice(0,4)!==t.slice(0,4)?', '+pick.date.slice(0,4):''}</span><button class="link small" data-act="gbAnother">Show another</button></div></div>`:''}
+  ${L.length?groups.map(g=>`<div><div class="eyebrow" style="margin-bottom:8px">${esc(g.m)}</div><div class="card list">${g.items.map(e=>`<div class="gbrow"><div style="min-width:0"><div class="small muted" style="font-weight:700">${esc(gbDay(e.date))}</div><div class="gbtext">${esc(e.text)}</div></div><span class="rmzone" id="gbz-${e.date}"><button class="link small" style="color:var(--bad)" data-act="gbRmAsk" data-v="${e.date}">Remove</button></span></div>`).join('')}</div></div>`).join('')+(more?`<button class="btn" style="background:var(--surface)" data-act="gbMore">Show ${Math.min(more,GB_PAGE)} more <span class="muted" style="font-weight:600">· ${more} left</span></button>`:'')
+    :`<div class="card"><div class="empty">Your bank is empty. Save your first good thing above.</div></div>`}`;
+  gbSync();
+}
+function gbSync(){const ta=document.getElementById('gb-text');if(!ta)return;
+  const v=ta.value,ok=v.trim().length>=GB_MIN;
+  document.getElementById('gb-count').textContent=`${v.length}/${GB_MAX}`;
+  document.getElementById('gb-save').disabled=!ok;
+  const ideas=document.getElementById('gb-ideas');if(ideas)ideas.hidden=v.length>0;
+  if(!UI.gbEdit)UI.gbDraft=v;
+}
+function gbHelp(){
+  openModal(`${sheetHead('You don’t have to handle this alone')}<div class="stack">
+    <p style="margin:0">It sounds like things are really hard right now. Talking to someone can help, any time of day.</p>
+    <div class="card list" style="box-shadow:none">
+      <a class="gbcall" href="tel:109"><span class="glyph">${ic('phone',20)}</span><span><b>Call 109</b><span class="small muted">Suicide prevention line, 24 hours</span></span></a>
+      <a class="gbcall" href="tel:1388"><span class="glyph">${ic('phone',20)}</span><span><b>Call or text 1388</b><span class="small muted">Youth counseling</span></span></a>
+      <a class="gbcall" href="tel:119"><span class="glyph">${ic('phone',20)}</span><span><b>Call 119</b><span class="small muted">In an emergency</span></span></a>
+    </div>
+    <p class="small muted" style="margin:0">You can also talk to a parent, coach, teacher or school counselor you trust.</p>
+    <button class="btn" data-act="close">Close</button></div>`,{kind:'gbhelp'});
 }
 
 /* Explore careers */
@@ -1606,6 +1720,7 @@ function caseSheet(id){
 let TOOLS={uid:null};
 function exOpen(k){
   UI.tab='explore';UI.ex=k||'';closeModal();
+  if(k==='good'){UI.gbEdit=false;UI.gbPick=null;UI.gbShow=10}
   if(k==='careers')UI.cx=UI.cx||{...CX0};
   document.getElementById('view').dataset.k='';render();window.scrollTo(0,0);
 }
@@ -1623,7 +1738,7 @@ function showTool(k){
 function loadTools(){
   if(!cloud())return;
   db.collection(`users/${USER.uid}/tools`).get().then(s=>{
-    s.docs.forEach(d=>{const x=d.data()?.data;if(d.id==='resume')S.resume=x||null;if(d.id==='quiz')S.quiz=x||null});
+    s.docs.forEach(d=>{const x=d.data()?.data;if(d.id==='resume')S.resume=x||null;if(d.id==='quiz')S.quiz=x||null;if(d.id==='good')S.good=x&&x.entries?x:{entries:{}}});
   }).catch(e=>console.warn('tools',e)).then(()=>{if(!S)return;S.toolsLoaded=true;const r=document.getElementById('tool-resume');if(r&&!r.dataset.ready)r.remove();refresh()});
 }
 function saveQuiz(ranked){
@@ -2014,7 +2129,8 @@ function render(){
     document.querySelectorAll('#tools .tool').forEach(t=>t.hidden=true);
     // Explore careers and case studies don't depend on synced data, so a background refresh leaves them (and the search box) alone.
     const key=UI.tab==='explore'&&UI.ex?'x:'+UI.ex:'';
-    if(!key||view.dataset.k!==key){view.innerHTML=V[UI.tab]();view.dataset.k=key;if(key==='x:careers')cxList()}
+    if(!key||view.dataset.k!==key){view.innerHTML=V[UI.tab]();view.dataset.k=key;if(key==='x:careers')cxList();if(key==='x:good')gbRender()}
+    else if(key==='x:good'&&!document.activeElement?.closest('#gb'))gbRender()
   }
   const tabs=tabsFor();const el=document.getElementById('tabs');el.style.gridTemplateColumns=`repeat(${tabs.length},1fr)`;
   el.innerHTML=tabs.map(k=>`<button data-act="tab" data-tab="${k}" ${UI.tab===k?'aria-current="page"':''}>${ic(k,22)}${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
@@ -2027,6 +2143,14 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'tab':if(UI.tab==='explore'&&b.dataset.tab==='explore')UI.ex='';UI.tab=b.dataset.tab;closeModal();render();window.scrollTo(0,0);break;
     case 'exOpen':exOpen(v);break;
+    case 'gbIdea':{const ta=document.getElementById('gb-text');if(!ta)break;ta.value=GB_IDEAS[+v][1];ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);gbSync();break}
+    case 'gbEdit':{UI.gbEdit=true;gbRender();const ta=document.getElementById('gb-text');if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}break}
+    case 'gbCancel':UI.gbEdit=false;gbRender();break;
+    case 'gbAnother':{const past=gbList().filter(e=>e.date!==today()&&e.date!==UI.gbPick);if(past.length){UI.gbPick=past[Math.floor(Math.random()*past.length)].date;gbRender()}break}
+    case 'gbRmAsk':{const z=document.getElementById('gbz-'+v);if(!z)break;z.classList.add('confirming');z.innerHTML=`<span class="small askq">Remove this entry?</span><button class="btn sm" style="background:var(--surface)" data-act="gbKeep">Keep</button><button class="btn sm danger" data-act="gbRm" data-v="${v}">Remove</button>`;break}
+    case 'gbKeep':gbRender();break;
+    case 'gbMore':UI.gbShow=(UI.gbShow||10)+10;gbRender();break;
+    case 'gbRm':delete gbEntries()[v];if(UI.gbPick===v)UI.gbPick=null;gbSave();gbRender();toast('Entry removed.');break;
     case 'openCareer':careerSheet(v,b.dataset.list?cxFiltered().map(d=>d.n):null);break;
     case 'openCase':caseSheet(v);break;
     case 'cxNav':{const L=modalCtx?.list;if(!L||!L[+v])break;const st=modalStack.slice();careerSheet(L[+v],L);modalStack=st;document.querySelector('.sheet').scrollTop=0;break}
@@ -2144,6 +2268,14 @@ document.addEventListener('change',e=>{
   if(id==='gf-date')prefillGame();
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='gbForm'){e.preventDefault();
+    const ta=document.getElementById('gb-text'),err=document.getElementById('gb-err'),text=ta.value.trim().replace(/\s+/g,' ');
+    err.hidden=true;
+    if(text.length<GB_MIN){err.textContent='Write a few words about it first.';err.hidden=false;return}
+    if(GB_CRISIS.test(text)){err.textContent='It sounds like things are really hard right now. You don’t have to handle this alone.';err.hidden=false;gbHelp();return}
+    const t=today(),E=gbEntries(),old=E[t];
+    E[t]={text:text.slice(0,GB_MAX),createdAt:old?.createdAt||Date.now()};
+    UI.gbEdit=false;UI.gbDraft='';gbSave();gbRender();toast(old?'Updated today’s good thing.':'Saved to your bank.');return}
   e.preventDefault();const id=e.target.id;const fd=new FormData(e.target);
   if(id==='authForm')return doAuth(fd);
   if(id==='notesForm'){saveNotes(modalCtx.id,(fd.get('notes')||'').trim());back();toast('Notes saved');return}
@@ -2262,6 +2394,7 @@ document.addEventListener('submit',e=>{
 function dismiss(){back()}
 document.addEventListener('input',e=>{const m=/^gb-(\d+)-/.exec(e.target.id||'');if(m&&modalCtx?.pref?.[m[1]]){delete modalCtx.pref[m[1]];document.getElementById('gr-'+m[1])?.classList.remove('pref')}});
 let cxT=0;
+document.addEventListener('input',e=>{if(e.target.id==='gb-text')gbSync()});
 document.addEventListener('input',e=>{if(e.target.id==='cx-q'){clearTimeout(cxT);const v=e.target.value;cxT=setTimeout(()=>{UI.cx.q=v;cxList()},120)}});
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='cx-ed'||id==='cx-pay'||id==='cx-sort'){UI.cx[{'cx-ed':'ed','cx-pay':'pay','cx-sort':'sort'}[id]]=id==='cx-pay'?+e.target.value:e.target.value;cxList()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id?.endsWith('-oppx')){e.preventDefault();e.target.closest('.picker').querySelector('[data-act=oppUse]').click();return}if(e.key==='Escape'&&document.getElementById('modal').innerHTML)dismiss()});
@@ -2458,7 +2591,7 @@ async function deleteAccount(fd){
       const logs=await db.collection(`users/${uid}/logs`).get();
       for(const d of logs.docs)await d.ref.delete();
     }
-    for(const k of ['resume','quiz'])await db.doc(`users/${uid}/tools/${k}`).delete().catch(()=>{});
+    for(const k of ['resume','quiz','good'])await db.doc(`users/${uid}/tools/${k}`).delete().catch(()=>{});
     await db.doc(`users/${uid}/private/contact`).delete().catch(()=>{});
     await db.doc('users/'+uid).delete();
     await u.delete();
@@ -2640,6 +2773,7 @@ function newAccount(a){
 /* ---------- Preview-only demo accounts (shown only when no Firebase config is set, so never on the live site) ---------- */
 function demoData(role){
   const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+  const GOOD_DEMO=[[1,'I stayed after practice to help Jiho with his free throws.'],[2,'I hit 9 of 10 from the corner in shooting drills.'],[4,'I kept going in the fourth quarter even when we were down 12.'],[6,'I got 8 hours of sleep before the game.'],[9,'I learned the new zone defense faster than I expected.'],[13,'I was kind to a new kid in my class and showed him around.'],[17,'I finished my history essay a day early.'],[24,'I cheered on the JV team at their game.']];
   const st=newAccount({role,name:role==='coach'?'Coach Park':'Minho Lee',school:'Daegu International School',email:'demo@stateam.app'});
   const T=st.teams.find(t=>t.id==='DIS-MV-BB');
   const R=[['Minho Lee','Center','30'],['Jiho Park','Point guard','3'],['Daniel Cho','Shooting guard','11'],['Ethan Choi','Small forward','7'],['Junseo Lim','Power forward','24'],['Ryan Shin','Point guard','5'],['Hyunwoo Kang','Center','33'],['Seojun Yoon','Shooting guard','14']];
@@ -2664,6 +2798,7 @@ function demoData(role){
     st.logs=P.map(([n,f,r,pts],i)=>({id:'demo-l'+i,type:'practice',sport:'basketball',date:daysAgo(n),minutes:90,stats:{points:pts,rebounds:3+i%4,assists:1+i%3},teamId:'',notes:'',focus:f,rating:r}));
     st.logs.push({id:'demo-lm',type:'match',sport:'basketball',date:daysAgo(1),minutes:29,stats:{points:16,rebounds:9,assists:2},teamId:T.id,notes:'Good game in the post.',opponent:'NLCS Men’s Varsity',oppTeamId:'NLCS-MV-BB',us:58,them:50,result:'W'});
   }
+  if(role!=='coach')st.good={entries:Object.fromEntries(GOOD_DEMO.map(([n,t])=>[daysAgo(n),{text:t,createdAt:Date.now()-n*864e5}]))};
   return st;
 }
 function enterDemo(role){
