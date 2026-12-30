@@ -603,6 +603,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .gbcall:first-child{border-top:0}
 .gbcall b,.gbcall .small{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Reframe it */
+.rfack{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+.rfmain{margin:0;font-size:20px;font-weight:700;line-height:1.4;letter-spacing:-.01em;overflow-wrap:anywhere}
+.rfbtns{display:flex;flex-wrap:wrap;gap:8px}
+.rfbtns .btn{flex:0 0 auto}
+.rfq{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -653,6 +659,7 @@ const I={
   book:'<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
+  reframe:'<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
   heart:'<path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z"/>',
   phone:'<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
   ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
@@ -1557,6 +1564,7 @@ function vExplore(){
   if(UI.ex==='careers')return vCareers();
   if(UI.ex==='cases')return vCases();
   if(UI.ex==='good')return vGood();
+  if(UI.ex==='reframe')return vReframe();
   const q=S.quiz,r=S.resume,rd=resumeDone(r);
   const tool=(k,icon,t,d,m)=>`<button class="card xtool" data-act="exOpen" data-v="${k}"><span class="glyph">${ic(icon,22)}</span><b>${t}</b><span class="d">${d}</span><span class="m">${m}</span></button>`;
   return `<h1>Explore what’s next.</h1><p class="sub">${isCoach()?'Career tools to help your players plan life after high school sports.':'Find careers that fit what you’ve built in sports, and get ready for them.'}</p>
@@ -1564,6 +1572,7 @@ function vExplore(){
     ${q?.top?.length?`<div><div class="sechead" style="margin-bottom:8px"><div class="eyebrow">Your top career matches</div><button class="link small" data-act="exOpen" data-v="quiz">Retake quiz</button></div>
       <div class="card list">${q.top.slice(0,3).map((x,i)=>careerRow(x.n,i)).join('')}</div></div>`:''}
     ${goodCard()}
+    ${reframeCard()}
     <div class="xgrid">
       ${tool('quiz','quiz','Career quiz','Answer 11 questions and get careers matched to you.',q?.top?.length?'See your results':'About 5 minutes')}
       ${tool('careers','career','Explore careers','Pay, skills and how to get there for each career.',`${CAREERS.length} careers`)}
@@ -1638,6 +1647,79 @@ function gbHelp(){
     </div>
     <p class="small muted" style="margin:0">You can also talk to a parent, coach, teacher or school counselor you trust.</p>
     <button class="btn" data-act="close">Close</button></div>`,{kind:'gbhelp'});
+}
+
+/* Reframe it: an AI turns a tough thought into a balanced one. The AI runs on a server (Cloudflare Worker)
+   so the key stays secret; signed-in users only, 30 a day. Nothing typed here is saved. */
+const REFRAME_URL='https://stateam-reframe.youthimpact.workers.dev';   // the Worker's address, e.g. https://stateam-reframe.<you>.workers.dev
+const RF_MAX=300,RF_MIN=3;
+const RF_EXAMPLES=['I always choke in big games','Coach doesn’t think I’m good enough','I’ll never be as good as her','I ruined it for the team'];
+const RF_QUESTIONS=['Is this always true, or does it just feel that way right now?','What would you say to a teammate who thought this?','What’s one thing you can do next?'];
+// Preview only (no sign-in): sample answers for the example thoughts, so the screen can be tried
+const RF_DEMO={
+  'I always choke in big games':[['Big games feel heavy, and one rough night can stick with you.','I have struggled in some big games, not all of them. I can work on my routine for pressure moments and see what changes.'],['Pressure makes everything feel bigger, so that thought makes sense.','Some big games went badly and some went fine. Next time I will focus on my first play, not the whole game.']],
+  'Coach doesn’t think I’m good enough':[['Wondering what your coach thinks of you is stressful.','I do not actually know what Coach thinks. I can ask what to work on and use the answer to get better.'],['It hurts when you feel overlooked.','Playing time and feedback can change. I will keep showing effort and ask Coach for one thing to improve.']],
+  'I’ll never be as good as her':[['Comparing yourself to a strong teammate is really common.','She is ahead of me in some things right now. I can learn from how she trains and track my own progress.'],['Watching someone else shine can make your own work feel small.','I am on my own path. I will pick one skill she does well and practice it this week.']],
+  'I ruined it for the team':[['Feeling responsible for a loss is heavy, and it shows you care.','One play did not decide the whole game. I can own my part, learn from it and be ready for the next one.'],['Mistakes feel huge right after a game.','Everyone on the team made mistakes at some point. I will talk it through with Coach and focus on next practice.']]
+};
+UI.rf={};
+function reframeCard(){
+  return `<button class="card gbcard" data-act="exOpen" data-v="reframe"><span class="glyph">${ic('reframe',22)}</span><span style="min-width:0"><span class="gbtop"><b>Reframe it</b></span><span class="d">Type a tough thought. Get a more balanced way to see it.</span></span><span class="chev">${ic('chev',18)}</span></button>`}
+function vReframe(){
+  return exHead('Reframe it','Type a tough thought. Get a more balanced way to see it.')+'<div class="stack" id="rf"></div>';
+}
+function rfRender(){const el=document.getElementById('rf');if(!el)return;const F=UI.rf,txt=F.text||'';
+  el.innerHTML=`<form id="rfForm" class="card pad stack" style="gap:10px" novalidate>
+      <div class="f" style="margin:0"><label for="rf-text" class="sr">Your thought</label><textarea id="rf-text" maxlength="${RF_MAX}" rows="3" placeholder="e.g. I always choke in big games" ${F.busy?'disabled':''}>${esc(txt)}</textarea></div>
+      <div class="gbmeta"><span class="small muted" id="rf-count" aria-live="polite">0/${RF_MAX}</span></div>
+      <div class="chips gbideas" id="rf-ex" role="group" aria-label="Examples">${RF_EXAMPLES.map((x,i)=>`<button type="button" class="chip sm" data-act="rfEx" data-v="${i}">${esc(x)}</button>`).join('')}</div>
+      <div class="actions"><button type="submit" class="btn primary" id="rf-go" disabled>${F.busy?'Thinking…':'Reframe it'}</button></div>
+    </form>
+    ${F.res?`<div class="card pad stack rfres" style="gap:10px" aria-live="polite">
+      ${F.res.acknowledge?`<p class="rfack">${esc(F.res.acknowledge)}</p>`:''}
+      <p class="rfmain">${esc(F.res.reframe)}</p>
+      ${F.left!=null&&F.left<=5?`<p class="small muted" style="margin:0">${F.left} reframe${F.left===1?'':'s'} left today</p>`:''}
+      <div class="rfbtns"><button class="btn sm" style="background:var(--surface)" data-act="rfAnother" ${F.busy?'disabled':''}>${ic('reframe',16)}Another way</button><button class="btn sm" style="background:var(--surface)" data-act="rfCopy" id="rf-copy">Copy</button><button class="btn sm" style="background:var(--surface)" data-act="rfReset">Start over</button></div>
+    </div>`:''}
+    ${F.err?`<div class="card pad stack" style="gap:10px">
+      <p style="margin:0;font-weight:600">${esc(F.err)}</p>
+      <ol class="rfq">${RF_QUESTIONS.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>
+      <div class="rfbtns"><button class="btn sm" style="background:var(--surface)" data-act="rfReset">Start over</button></div>
+    </div>`:''}`;
+  rfSync();
+}
+function rfSync(){const ta=document.getElementById('rf-text');if(!ta)return;
+  const v=ta.value;UI.rf.text=v;
+  document.getElementById('rf-count').textContent=`${v.length}/${RF_MAX}`;
+  document.getElementById('rf-go').disabled=UI.rf.busy||v.trim().length<RF_MIN;
+  const ex=document.getElementById('rf-ex');if(ex)ex.hidden=v.length>0;
+}
+async function rfAsk(previous){
+  const F=UI.rf,thought=(F.text||'').trim().replace(/\s+/g,' ');
+  if(thought.length<RF_MIN||F.busy)return;
+  if(GB_CRISIS.test(thought)){F.res=null;F.err='';rfRender();gbHelp();return}
+  F.busy=true;F.err='';rfRender();
+  let out=null,err='';
+  try{
+    if(!cloud()){
+      const demo=RF_DEMO[thought];
+      if(demo){await new Promise(r=>setTimeout(r,700));const i=previous?(demo.findIndex(d=>d[1]===previous)+1)%demo.length:0;out={crisis:false,acknowledge:demo[i][0],reframe:demo[i][1]}}
+      else err='Reframe it works with a Stateam account. In this preview, try one of the examples, or use these questions:';
+    }else if(!REFRAME_URL)err='Reframe it isn’t available right now. Try these questions instead:';
+    else{
+      const token=await fbAuth.currentUser.getIdToken();
+      const r=await fetch(REFRAME_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(previous?{thought,previous}:{thought})});
+      const j=await r.json().catch(()=>({}));
+      if(r.status===429)err='You’ve used all 30 reframes for today. They reset tomorrow. Until then, try these questions:';
+      else if(!r.ok)err=r.status===401?'Please sign in again to use Reframe it. For now, try these questions:':'Reframe it isn’t available right now. Try these questions instead:';
+      else out=j;
+    }
+  }catch(e){console.warn('reframe',e);err='Reframe it isn’t available right now. Try these questions instead:'}
+  F.busy=false;
+  if(out?.crisis){F.res=null;F.err='';rfRender();gbHelp();return}
+  if(out&&out.reframe){F.res={acknowledge:out.acknowledge||'',reframe:out.reframe};F.left=out.left??null;F.err=''}
+  else{F.res=null;F.err=err||'Reframe it isn’t available right now. Try these questions instead:'}
+  rfRender();
 }
 
 /* Explore careers */
@@ -1721,6 +1803,7 @@ let TOOLS={uid:null};
 function exOpen(k){
   UI.tab='explore';UI.ex=k||'';closeModal();
   if(k==='good'){UI.gbEdit=false;UI.gbPick=null;UI.gbShow=10}
+  if(k==='reframe'&&!UI.rf.busy)UI.rf={}
   if(k==='careers')UI.cx=UI.cx||{...CX0};
   document.getElementById('view').dataset.k='';render();window.scrollTo(0,0);
 }
@@ -2129,7 +2212,7 @@ function render(){
     document.querySelectorAll('#tools .tool').forEach(t=>t.hidden=true);
     // Explore careers and case studies don't depend on synced data, so a background refresh leaves them (and the search box) alone.
     const key=UI.tab==='explore'&&UI.ex?'x:'+UI.ex:'';
-    if(!key||view.dataset.k!==key){view.innerHTML=V[UI.tab]();view.dataset.k=key;if(key==='x:careers')cxList();if(key==='x:good')gbRender()}
+    if(!key||view.dataset.k!==key){view.innerHTML=V[UI.tab]();view.dataset.k=key;if(key==='x:careers')cxList();if(key==='x:good')gbRender();if(key==='x:reframe')rfRender()}
     else if(key==='x:good'&&!document.activeElement?.closest('#gb'))gbRender()
   }
   const tabs=tabsFor();const el=document.getElementById('tabs');el.style.gridTemplateColumns=`repeat(${tabs.length},1fr)`;
@@ -2149,6 +2232,12 @@ document.addEventListener('click',e=>{
     case 'gbAnother':{const past=gbList().filter(e=>e.date!==today()&&e.date!==UI.gbPick);if(past.length){UI.gbPick=past[Math.floor(Math.random()*past.length)].date;gbRender()}break}
     case 'gbRmAsk':{const z=document.getElementById('gbz-'+v);if(!z)break;z.classList.add('confirming');z.innerHTML=`<span class="small askq">Remove this entry?</span><button class="btn sm" style="background:var(--surface)" data-act="gbKeep">Keep</button><button class="btn sm danger" data-act="gbRm" data-v="${v}">Remove</button>`;break}
     case 'gbKeep':gbRender();break;
+    case 'rfEx':{const ta=document.getElementById('rf-text');if(!ta)break;ta.value=RF_EXAMPLES[+v];rfSync();ta.focus();break}
+    case 'rfAnother':if(UI.rf.res)rfAsk(UI.rf.res.reframe);break;
+    case 'rfReset':UI.rf={};rfRender();document.getElementById('rf-text')?.focus();break;
+    case 'rfCopy':{const t=UI.rf.res?.reframe||'';const done=()=>{const c=document.getElementById('rf-copy');if(!c)return;c.textContent='Copied ✓';setTimeout(()=>{const c2=document.getElementById('rf-copy');if(c2)c2.textContent='Copy'},2000)};
+      const fallback=()=>{const x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();try{document.execCommand('copy');done()}catch(e){toast('Couldn’t copy. Select the text and copy it instead.')}x.remove()};
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(done,fallback);else fallback();break}
     case 'gbMore':UI.gbShow=(UI.gbShow||10)+10;gbRender();break;
     case 'gbRm':delete gbEntries()[v];if(UI.gbPick===v)UI.gbPick=null;gbSave();gbRender();toast('Entry removed.');break;
     case 'openCareer':careerSheet(v,b.dataset.list?cxFiltered().map(d=>d.n):null);break;
@@ -2268,6 +2357,7 @@ document.addEventListener('change',e=>{
   if(id==='gf-date')prefillGame();
 });
 document.addEventListener('submit',e=>{
+  if(e.target.id==='rfForm'){e.preventDefault();rfAsk();return}
   if(e.target.id==='gbForm'){e.preventDefault();
     const ta=document.getElementById('gb-text'),err=document.getElementById('gb-err'),text=ta.value.trim().replace(/\s+/g,' ');
     err.hidden=true;
@@ -2394,7 +2484,7 @@ document.addEventListener('submit',e=>{
 function dismiss(){back()}
 document.addEventListener('input',e=>{const m=/^gb-(\d+)-/.exec(e.target.id||'');if(m&&modalCtx?.pref?.[m[1]]){delete modalCtx.pref[m[1]];document.getElementById('gr-'+m[1])?.classList.remove('pref')}});
 let cxT=0;
-document.addEventListener('input',e=>{if(e.target.id==='gb-text')gbSync()});
+document.addEventListener('input',e=>{if(e.target.id==='gb-text')gbSync();if(e.target.id==='rf-text')rfSync()});
 document.addEventListener('input',e=>{if(e.target.id==='cx-q'){clearTimeout(cxT);const v=e.target.value;cxT=setTimeout(()=>{UI.cx.q=v;cxList()},120)}});
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='cx-ed'||id==='cx-pay'||id==='cx-sort'){UI.cx[{'cx-ed':'ed','cx-pay':'pay','cx-sort':'sort'}[id]]=id==='cx-pay'?+e.target.value:e.target.value;cxList()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id?.endsWith('-oppx')){e.preventDefault();e.target.closest('.picker').querySelector('[data-act=oppUse]').click();return}if(e.key==='Escape'&&document.getElementById('modal').innerHTML)dismiss()});
