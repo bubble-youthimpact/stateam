@@ -613,8 +613,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .lbadge{display:inline-grid;place-items:center;font-weight:800;font-size:20px;color:var(--accent);background:var(--accent-soft)!important;border-color:transparent!important;line-height:1}
 .logo.xs.lbadge{font-size:13px}.logo.sm.lbadge{font-size:17px}.logo.lg.lbadge{font-size:22px}
 .newschool[hidden]{display:none}
-.arow.sch{grid-template-columns:40px minmax(0,1fr)}
-.arow.sch .aact{grid-column:2;justify-content:flex-start}
+@media(max-width:560px){.arow{grid-template-columns:40px minmax(0,1fr)}.arow .aact{grid-column:2;justify-content:flex-start}}
 </style>
 </head>
 <body>
