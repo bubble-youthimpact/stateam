@@ -613,6 +613,23 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .lbadge{display:inline-grid;place-items:center;font-weight:800;font-size:20px;color:var(--accent);background:var(--accent-soft)!important;border-color:transparent!important;line-height:1}
 .logo.xs.lbadge{font-size:13px}.logo.sm.lbadge{font-size:17px}.logo.lg.lbadge{font-size:22px}
 .newschool[hidden]{display:none}
+nav.tabs button{position:relative}
+.tbadge{position:absolute;top:3px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;line-height:14px;text-align:center;border:2px solid var(--surface);font-variant-numeric:tabular-nums}
+.gs{margin-bottom:18px;overflow:hidden}
+.gs .gshead{display:flex;align-items:center;gap:12px;padding:16px 16px 12px}
+.gs .gshead b{font-size:17px}
+.gs .bar{margin:0 16px 8px}
+.gsrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 16px;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.gsrow:disabled{cursor:default}
+.gsrow .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:transparent}
+.gsrow.done .ck{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.gsrow .t{font-weight:700}
+.gsrow.done .t{color:var(--muted);font-weight:600}
+.gsrow .m{font-size:13px;color:var(--muted)}
+.gsrow .chev{color:var(--muted)}
+.looks{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--gold-soft);font-size:14px}
+.looks span{flex:1;min-width:0}
+.scprev{width:100%;border-radius:14px;display:block;box-shadow:var(--shadow);background:var(--line);aspect-ratio:4/5;object-fit:cover}
 @media(max-width:560px){.arow{grid-template-columns:40px minmax(0,1fr)}.arow .aact{grid-column:2;justify-content:flex-start}}
 </style>
 </head>
@@ -664,6 +681,8 @@ const I={
   book:'<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
   video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  share:'<path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
   reframe:'<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
   heart:'<path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z"/>',
   phone:'<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
@@ -690,7 +709,29 @@ const school=id=>SCHOOLS.find(x=>x.id===id);
 // Schools added by the admin live in Firestore (schools/{id}) and join the built-in list at start-up.
 const BASE_SCHOOLS=new Set(SCHOOLS.map(x=>x.id));
 const schoolNorm=n=>String(n||'').toLowerCase().replace(/[^a-z0-9가-힣]+/g,' ').trim();
-const schoolByName=n=>SCHOOLS.find(x=>schoolNorm(x.name)===schoolNorm(n));
+const schoolByName=n=>SCHOOLS.find(x=>schoolNorm(x.name)===schoolNorm(n)||schoolKey(x.name)===schoolKey(n));
+// Compare school names loosely: "Seoul Global HS" and "Seoul Global High School" are the same school.
+const SCH_ABBR={hs:'high school',highschool:'high school',middleschool:'middle school',ms:'middle school',es:'elementary school',elem:'elementary',intl:'international',int:'international',sch:'school',schl:'school',acad:'academy',univ:'university',st:'saint',mt:'mount',prep:'preparatory',"int'l":'international'};
+const SCH_STOP=new Set(['the','of','and','for','de','at','in']);
+const SCH_GENERIC=new Set(['school','high','middle','elementary','international','academy','university','college','preparatory','korea','korean','고등학교','중학교','학교','국제']);
+const schoolWords=n=>schoolNorm(String(n||'').replace(/int'l/ig,'international')).split(' ').flatMap(w=>(SCH_ABBR[w]||w).split(' ')).filter(w=>w&&!SCH_STOP.has(w));
+const schoolKey=n=>schoolWords(n).join(' ');
+function schoolSim(a,b){
+  const A=schoolWords(a),B=schoolWords(b);if(!A.length||!B.length)return 0;if(A.join(' ')===B.join(' '))return 1;
+  const ini=w=>w.map(x=>x[0]).join('');const ca=schoolNorm(a).replace(/ /g,''),cb=schoolNorm(b).replace(/ /g,'');
+  if((ca.length>=3&&ca===ini(B))||(cb.length>=3&&cb===ini(A)))return .9;
+  const dA=new Set(A.filter(w=>!SCH_GENERIC.has(w))),dB=new Set(B.filter(w=>!SCH_GENERIC.has(w)));
+  const sa=dA.size?dA:new Set(A),sb=dB.size?dB:new Set(B);let both=0;sa.forEach(w=>{if(sb.has(w))both++});
+  if(!both)return 0;
+  // Sharing only a city name ("Daegu Foreign School" and "Daegu International School") isn't enough.
+  const city=new Set(SCHOOLS.map(z=>schoolNorm(z.city)));const shared=[...sa].filter(w=>sb.has(w));
+  if(shared.every(w=>city.has(w))&&(sa.size>shared.length||sb.size>shared.length))return .3;
+  const j=both/(sa.size+sb.size-both);
+  const all=new Set([...A,...B]);let allBoth=0;all.forEach(w=>{if(A.includes(w)&&B.includes(w))allBoth++});
+  return Math.min(.95,j*.75+allBoth/all.size*.25);
+}
+// The listed school a request most likely means, if any.
+function schoolLike(name){let best=null,score=0;SCHOOLS.forEach(x=>{const v=schoolSim(name,x.name);if(v>score){score=v;best=x}});return score>=.5?best:null}
 function schoolLogo(sc,cls=''){
   if(sc?.logo)return `<img class="logo ${cls}" src="${sc.logo}" alt="${esc(sc.id)} logo">`;
   const l=(String(sc?.name||'?').replace(/^the\s+/i,'').trim()[0]||'?').toUpperCase();
@@ -957,13 +998,38 @@ function startCard(){if(indep())return `<div class="card pad stack" style="gap:1
   <div class="grid2"><button class="btn primary" data-act="log" data-v="match">${ic('plus',18)}Log a match</button><button class="btn" data-act="log" data-v="practice">${ic('cone',18)}Log practice</button></div></div>`;return `<div class="card pad stack" style="gap:12px"><div style="display:flex;gap:12px;align-items:center"><span class="glyph" style="width:44px;height:44px">${ic('teams',22)}</span><div><b style="font-size:17px">Join your team to get started</b><div class="small muted">Your sports and stats show up here once you join a team or log your first session.</div></div></div>
   <button class="btn primary block" data-act="joinCode">${ic('key',18)}Join with a code</button>
   <div class="grid2"><button class="btn" data-act="log" data-v="match">${ic('plus',18)}Log a match</button><button class="btn" data-act="log" data-v="practice">${ic('cone',18)}Log practice</button></div></div>`}
+/* Get started: a short checklist on Home for new accounts. Hidden once it's all done or the user hides it. */
+const gsKey=()=>'stateam.gs.'+(USER?.uid||'');
+function gsItems(){
+  if(isCoach()){
+    if(!approved())return [];const T=staffTeams();
+    return [
+      {id:'team',t:'Choose the team you coach',d:'Find your school on the Teams tab.',done:T.length>0,act:'data-act="tab" data-tab="teams"'},
+      {id:'roster',t:'Add your players',d:'Add names to the roster, or share the invite code.',done:T.some(t=>t.roster.length>0),act:T[0]?`data-act="openTeam" data-id="${T[0].id}"`:'data-act="tab" data-tab="teams"'},
+      {id:'game',t:'Log your first game',d:'Scores and box scores go to your players.',done:S.games.some(g=>T.some(t=>t.id===g.teamId)),act:'data-act="newGame"'}];
+  }
+  const L=entries(),team=!indep()&&!S.profile.schoolReq;
+  return [
+    ...(team?[{id:'join',t:'Join your team',d:'Enter the invite code from your coach.',done:joinedTeams().length>0,act:'data-act="joinCode"'}]:[]),
+    {id:'prac',t:'Log a practice',d:'What you worked on and how it went.',done:L.some(l=>l.type==='practice'),act:'data-act="log" data-v="practice"'},
+    {id:'match',t:'Log a match',d:'Your stats and the result.',done:L.some(l=>l.type==='match'),act:'data-act="log" data-v="match"'},
+    {id:'good',t:'Save a good thing',d:'One thing that went well today.',done:Object.keys(gbEntries()).length>0,act:'data-act="exOpen" data-v="good"'},
+    {id:'rf',t:'Try Reframe it',d:'Turn a tough thought into a steadier one.',done:!!lsGet('stateam.rf.'+(USER?.uid||'')),act:'data-act="exOpen" data-v="reframe"'}];
+}
+function gsCard(){
+  if(lsGet(gsKey()))return '';const L=gsItems();if(!L.length)return '';const n=L.filter(x=>x.done).length;if(n===L.length)return '';
+  return `<div class="card gs"><div class="gshead"><span class="glyph">${ic('flag',20)}</span><span style="flex:1;min-width:0"><b>Get started</b><div class="small muted">${n} of ${L.length} done</div></span><button class="link small" data-act="gsHide">Hide</button></div>
+    <div class="bar"><i style="width:${Math.round(n/L.length*100)}%"></i></div>
+    ${L.map(x=>`<button class="gsrow${x.done?' done':''}" ${x.done?'disabled':x.act}><span class="ck">${ic('check',16)}</span><span><div class="t">${x.t}</div>${x.done?'':`<div class="m">${x.d}</div>`}</span>${x.done?'':`<span class="chev">${ic('chev',18)}</span>`}</button>`).join('')}</div>`;
+}
 function vHomePlayer(){
   const sp=curSport(),first=(S.profile.name||'').split(' ')[0],recent=sorted(entries()).slice(0,3),s=sp?summary(sp):null;
   const A=achievements(),done=A.filter(a=>a.done).length,next=A.filter(a=>!a.done).sort((a,b)=>b.pct-a.pct)[0];
   return `<h1>${first?`Let’s make progress, ${esc(first)}.`:'Let’s make progress.'}</h1>
   <p class="sub">${indep()?'Your matches, practices and progress.':`${esc(S.profile.school||'Your school')}${gradeTxt(S.profile.grade)?' · '+gradeTxt(S.profile.grade):''}`}</p>
   ${schoolNotice()}
-  ${!sp?startCard():`<div class="stack">${sportChips()}
+  ${gsCard()}
+  ${!sp?(gsCard()?'':startCard()):`<div class="stack">${sportChips()}
   ${sportTeams(sp)}
   ${offTiles(sp)}
   ${playerChart(sp)}
@@ -973,6 +1039,66 @@ function vHomePlayer(){
   <section class="sec"><button class="callout" data-act="tab" data-tab="awards" style="text-align:left;cursor:pointer;font:inherit;color:inherit">${ic('medal',30)}
     <span><b>${done} achievements unlocked</b><div class="small muted">${next?`Up next: ${next.name} · ${next.have} / ${next.need} ${next.unit}`:'You’ve unlocked everything.'}</div></span></button></section>`;
 }
+/* Stat card: an image of the player's season to post or send. Drawn on a canvas in the browser. */
+function shareCard(){const sp=curSport();if(!sp||!offStats(sp).n)return;UI.scStyle=UI.scStyle||'dark';
+  openModal(`${sheetHead('Share my stats')}<div class="stack">
+    <img id="sc-img" class="scprev" alt="Your stat card">
+    <div class="seg" role="group" aria-label="Style">${[['dark','Dark'],['light','Light']].map(([k,l])=>`<button type="button" data-act="scStyle" data-v="${k}" aria-pressed="${UI.scStyle===k}">${l}</button>`).join('')}</div>
+    <button class="btn primary block" data-act="scShare" id="sc-go">${ic('share',18)}Share or save</button>
+    <p class="small muted" style="margin:0;text-align:center">You can also press and hold the image to save it.</p></div>`,{kind:'statcard'});
+  drawCard()}
+async function drawCard(){
+  const sp=curSport(),o=offStats(sp),F=SPORTS[sp].fields,dark=UI.scStyle!=='light';
+  document.querySelectorAll('[data-act=scStyle]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===UI.scStyle));
+  try{await Promise.all(['800','700','600'].map(w=>document.fonts.load(w+' 40px Manrope')))}catch(e){}
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const FG=dark?'#f3f6fc':'#0c1220',MU=dark?'#9aa5ba':'#5a6477',AC=dark?'#5b8cff':'#2557d6',BOX=dark?'rgba(255,255,255,.06)':'#ffffff',LN=dark?'rgba(255,255,255,.10)':'#e3e7ef';
+  x.fillStyle=dark?'#0b1020':'#f2f5fb';x.fillRect(0,0,W,H);
+  const g=x.createRadialGradient(W*.92,H*.05,0,W*.92,H*.05,W*.95);g.addColorStop(0,dark?'rgba(58,116,242,.42)':'rgba(37,87,214,.16)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const f=(w,s)=>x.font=`${w} ${s}px Manrope, system-ui, sans-serif`;
+  const fit=(t,w,s,max)=>{f(w,s);while(x.measureText(t).width>max&&s>24){s-=2;f(w,s)}return s};
+  const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
+  // brand
+  x.save();x.translate(80,78);x.scale(2.2,2.2);x.strokeStyle=AC;x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D('M3 3v17h18'));x.stroke(new Path2D('M8 16v-4M12 16V7M16 16v-6M20 16v-9'));x.restore();
+  x.fillStyle=FG;f(800,46);x.textBaseline='middle';x.fillText('Stateam',148,106);
+  const pill=SPORTS[sp].name.toUpperCase();f(800,26);const pw=x.measureText(pill).width+48;x.fillStyle=dark?'rgba(91,140,255,.18)':'rgba(37,87,214,.10)';rr(W-80-pw,82,pw,50,25);x.fill();x.fillStyle=AC;x.fillText(pill,W-80-pw+24,108);
+  // name
+  const name=S.profile.name||'Player';x.textBaseline='alphabetic';x.fillStyle=FG;fit(name,800,104,W-160);x.fillText(name,80,300);
+  const sub=[S.profile.school,gradeTxt(S.profile.grade),S.profile.jersey?'#'+S.profile.jersey:''].filter(Boolean).join('  ·  ');
+  x.fillStyle=MU;fit(sub,600,36,W-160);x.fillText(sub,80,358);
+  // hero: average of the main stat
+  const unit=SPORTS[sp].unit,main=F.find(z=>z[0]===unit)||F[0];
+  x.fillStyle=BOX;rr(80,420,W-160,330,36);x.fill();if(!dark){x.strokeStyle=LN;x.lineWidth=2;x.stroke()}
+  x.fillStyle=AC;f(800,200);x.fillText(o.avg.toFixed(1),130,640);const hw=x.measureText(o.avg.toFixed(1)).width;
+  x.fillStyle=FG;f(800,44);x.fillText(main[1].toLowerCase(),150+hw,580);x.fillStyle=MU;f(600,36);x.fillText('per game',150+hw,632);
+  x.fillStyle=MU;f(600,30);x.fillText(indep()?`Across ${o.n} match${o.n===1?'':'es'}`:`Across ${o.n} official game${o.n===1?'':'s'}`,130,706);
+  // three tiles
+  const avgOf=k=>o.n?o.games.reduce((t,e)=>t+(+e.stats?.[k]||0),0)/o.n:0;
+  const others=F.filter(z=>z!==main);
+  const tiles=[[indep()?'Matches':'Games',String(o.n)],['Win rate',o.winRate==null?'–':o.winRate+'%'],...others.slice(0,1).map(z=>[z[2]+' / game',avgOf(z[0]).toFixed(1)])];
+  const tw=(W-160-2*24)/3;
+  tiles.forEach(([l,v],i)=>{const X=80+i*(tw+24);x.fillStyle=BOX;rr(X,790,tw,200,30);x.fill();if(!dark){x.strokeStyle=LN;x.lineWidth=2;x.stroke()}
+    x.fillStyle=MU;f(700,28);x.fillText(l,X+34,850);x.fillStyle=FG;fit(v,800,80,tw-60);x.fillText(v,X+34,950)});
+  // best games
+  x.fillStyle=FG;f(800,34);x.fillText('Career highs',80,1070);
+  const R=records(sp);const bw=(W-160-2*24)/3;
+  R.slice(0,3).forEach((r,i)=>{const X=80+i*(bw+24);x.strokeStyle=LN;x.lineWidth=2;x.beginPath();x.moveTo(X,1100);x.lineTo(X+bw,1100);x.stroke();
+    x.fillStyle=FG;f(800,64);const v=r.best?String(r.best.v):'–';x.fillText(v,X,1180);const vw=x.measureText(v).width;x.fillStyle=AC;f(800,30);x.fillText(F[i][2],X+vw+12,1180)});
+  // footer
+  const by=indep()?'Stats by':'Official stats by';x.fillStyle=MU;f(600,28);x.fillText(by,80,1282);let bx=80+x.measureText(by).width+14;
+  x.save();x.translate(bx,1255);x.scale(1.3,1.3);x.strokeStyle=AC;x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D('M3 3v17h18'));x.stroke(new Path2D('M8 16v-4M12 16V7M16 16v-6M20 16v-9'));x.restore();
+  x.fillStyle=FG;f(800,30);x.fillText('Stateam',bx+42,1282);
+  x.textAlign='right';x.fillStyle=FG;f(800,30);x.fillText('stateam.app',W-80,1282);x.textAlign='left';
+  const img=document.getElementById('sc-img');if(!img)return;
+  UI.scBlob=await new Promise(res=>c.toBlob(res,'image/png'));img.src=c.toDataURL('image/png');
+}
+async function scShare(){
+  const b=UI.scBlob;if(!b)return;const name=('stateam-'+(S.profile.name||'stats')).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';
+  const file=new File([b],name,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'My Stateam stats'});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Image saved');
+}
 function vStatsPlayer(){
   const sp=curSport();if(!sp)return `<h1>Your game, in numbers.</h1><p class="sub">${indep()?'Every match and practice you log, in one place.':'Your personal stats. Official team stats come from your coach.'}</p>${startCard()}`;
   const TYPES=indep()?[['all','All'],['personal','Matches'],['practice','Practice']]:[['all','All'],['official','Official'],['personal','My games'],['practice','Practice']];if(!TYPES.some(x=>x[0]===UI.type))UI.type='all';
@@ -981,6 +1107,7 @@ function vStatsPlayer(){
   <div class="stack">${sportChips()}
   ${sportTeams(sp)}
   ${offTiles(sp)}
+  ${offStats(sp).n?`<button class="btn block" data-act="shareCard">${ic('share',18)}Share my stats</button>`:''}
   ${playerChart(sp)}</div>
   <section class="sec"><div class="sechead"><h2>Personal records</h2><span class="small muted">${indep()?'Best match':'Best official game'}</span></div>
     <div class="prs">${records(sp).map(p=>`<div class="card pr"><div class="eyebrow">${p.lab}</div><div class="v">${p.best?p.best.v:'–'}</div><div class="d">${p.best?`<span class="clamp2" title="vs. ${esc(p.best.l.opponent)}">vs. ${esc(p.best.l.opponent)}</span>${fmtDate(p.best.l.date)}`:(indep()?'No matches yet':'No official games yet')}</div></div>`).join('')}</div></section>
@@ -1011,6 +1138,7 @@ function vHomeCoach(){
   return `<h1>${S.coach.name?`Welcome back, ${esc(S.coach.name)}.`:'Welcome back, coach.'}</h1>
   <p class="sub">${esc(S.coach.title||'Coach')}${S.coach.school?' · '+esc(S.coach.school):''}</p>
   ${schoolNotice()}
+  ${gsCard()}
   ${approved()?'':`<div class="callout" style="margin-bottom:14px">${ic('lock',24)}<span><b>Waiting for approval</b><div class="small muted">Your coach account needs to be approved before you can manage teams and post official stats. Ask the Stateam admin to approve it.</div></span></div>`}
   ${T.map(t=>{const n=(S.corrections||[]).filter(c=>c.teamId===t.id&&c.status==='open').length;return n?`<button class="callout" data-act="openTeam" data-id="${t.id}" style="text-align:left;cursor:pointer;font:inherit;color:inherit;margin-bottom:14px;width:100%">${ic('edit',24)}<span><b>${n} correction request${n>1?'s':''}</b><div class="small muted">${esc(teamTitle(t))} · review on the team page</div></span></button>`:''}).join('')}
   <section class="sec" style="margin-top:4px;margin-bottom:26px"><div class="sechead"><h2>Teams you manage <span class="muted small num">${T.length}</span></h2><button class="link" data-act="tab" data-tab="teams">All teams</button></div>
@@ -1738,7 +1866,7 @@ async function rfAsk(previous){
   }catch(e){console.warn('reframe',e);err='Reframe it isn’t available right now. Try these questions instead:'}
   F.busy=false;
   if(out?.crisis){F.res=null;F.err='';rfRender();gbHelp();return}
-  if(out&&out.reframe){F.res={acknowledge:out.acknowledge||'',reframe:out.reframe};F.left=out.left??null;F.err=''}
+  if(out&&out.reframe){lsSet('stateam.rf.'+(USER?.uid||''),1);F.res={acknowledge:out.acknowledge||'',reframe:out.reframe};F.left=out.left??null;F.err=''}
   else{F.res=null;F.err=err||'Reframe it isn’t available right now. Try these questions instead:'}
   rfRender();
 }
@@ -2237,7 +2365,8 @@ function render(){
     else if(key==='x:good'&&!document.activeElement?.closest('#gb'))gbRender()
   }
   const tabs=tabsFor();const el=document.getElementById('tabs');el.style.gridTemplateColumns=`repeat(${tabs.length},1fr)`;
-  el.innerHTML=tabs.map(k=>`<button data-act="tab" data-tab="${k}" ${UI.tab===k?'aria-current="page"':''}>${ic(k,22)}${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+  const nb=k=>{const n=k==='admin'?adminCount():0;return n?`<span class="tbadge" aria-label="${n} waiting">${n>9?'9+':n}</span>`:''};
+  el.innerHTML=tabs.map(k=>`<button data-act="tab" data-tab="${k}" ${UI.tab===k?'aria-current="page"':''}>${ic(k,22)}${k[0].toUpperCase()+k.slice(1)}${nb(k)}</button>`).join('');
 }
 
 document.addEventListener('click',e=>{
@@ -2331,6 +2460,11 @@ document.addEventListener('click',e=>{
     case 'gDelAsk':document.getElementById('delZone').innerHTML=`<div class="confirmbox askbox"><b>Delete this official game?</b><div class="actions"><button class="btn" data-act="close">Keep</button><button class="btn danger" data-act="gDelYes">Delete</button></div></div>`;break;
     case 'gDelYes':if(cloud()){const g=S.games.find(x=>x.id===modalCtx.id);db.doc(`teams/${g.teamId}/games/${g.id}`).delete().catch(cfail);back();toast('Game deleted');break}S.games=S.games.filter(g=>g.id!==modalCtx.id);save();back();render();toast('Game deleted');break;
     case 'claimSpot':{const t=S.teams.find(x=>x.id===modalCtx.id);cloudClaimSpot(t,v);break}
+    case 'gsHide':lsSet(gsKey(),1);render();toast('Hidden. Everything is still in the app.');break;
+    case 'shareCard':shareCard();break;
+    case 'scStyle':UI.scStyle=v;drawCard();break;
+    case 'scShare':scShare();break;
+    case 'srUse':{const sel=document.getElementById('sr-into');if(sel)sel.value=b.dataset.id;document.querySelector('[data-act=srMode][data-v=merge]')?.click();break}
     case 'srReview':if(isAdmin())reviewSchool(b.dataset.id);break;
     case 'srMode':{const m=v;document.querySelectorAll('[data-act=srMode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===m));document.getElementById('sr-mode').value=m;document.getElementById('sr-new').hidden=m!=='new';document.getElementById('sr-merge').hidden=m!=='merge';document.getElementById('sr-go').textContent=m==='merge'?'Move to this school':'Add school';break}
     case 'srDecline':if(isAdmin()){b.disabled=true;db.doc('schoolRequests/'+b.dataset.id).update({status:'declined',reviewedAt:now()}).then(()=>{back();toast('Request declined')}).catch(cfail)}break;
@@ -2681,15 +2815,20 @@ function watchAdmin(){
     refresh();
   });
 }
+// Things waiting for the admin: coaches to approve and school requests.
+const adminCount=()=>{const A=S?.admin;if(!A||!isAdmin())return 0;return (A.loaded?A.coaches.filter(c=>!c.coachApproved).length:0)+(A.reqs||[]).length};
 const tsMs=t=>typeof t==='number'?t:t?.toMillis?t.toMillis():0;
 // Suggest a short code from the school's name: initials, at most 5 letters, not already used.
 function suggestCode(name){const w=String(name).replace(/[^A-Za-z0-9 ]/g,' ').split(/\s+/).filter(x=>x&&!/^(of|the|and|for|de)$/i.test(x));
   let c=(w.length>1?w.map(x=>x[0]).join(''):(w[0]||'SCH').slice(0,4)).toUpperCase().slice(0,5)||'SCH';let base=c,i=2;while(school(c))c=(base.slice(0,4))+i++;return c}
 function reviewSchool(id){const r=(S.admin?.reqs||[]).find(x=>x.id===id);if(!r)return;
-  const same=(S.admin.reqs||[]).filter(x=>x.id!==r.id&&schoolNorm(x.name)===schoolNorm(r.name)).length;
-  const guess=SCHOOLS.find(x=>schoolNorm(x.name).includes(schoolNorm(r.name))||schoolNorm(r.name).includes(schoolNorm(x.name)));
+  const same=(S.admin.reqs||[]).filter(x=>x.id!==r.id&&schoolKey(x.name)===schoolKey(r.name)).length;
+  const like=schoolLike(r.name),guess=like&&schoolKey(like.name)===schoolKey(r.name)?like:null;
+  const near=(S.admin.reqs||[]).filter(x=>x.id!==r.id&&schoolKey(x.name)!==schoolKey(r.name)&&schoolSim(x.name,r.name)>=.5);
   openModal(`${sheetHead('Add a school')}<form id="schoolReqForm" class="stack" data-id="${r.id}" novalidate>
     <p class="small muted" style="margin:0">Requested by ${esc(r.userName||'someone')} (${r.role==='coach'?'coach':'player'})${r.email?' · '+esc(r.email):''}${same?` · ${same} more ${same===1?'request':'requests'} for this name`:''}</p>
+    ${like?`<div class="looks">${ic('search',18)}<span>Looks like <b>${esc(like.name)}</b>, which is already listed.</span><button type="button" class="btn sm" data-act="srUse" data-id="${esc(like.id)}">Use it</button></div>`:''}
+    ${near.length?`<p class="small muted" style="margin:0">Similar requests waiting: ${near.map(x=>`“${esc(x.name)}”`).join(', ')}. After you add this school, they’ll show it as a match.</p>`:''}
     <div class="seg" role="group" aria-label="Add or match"><button type="button" data-act="srMode" data-v="new" aria-pressed="${guess?'false':'true'}">Add new school</button><button type="button" data-act="srMode" data-v="merge" aria-pressed="${guess?'true':'false'}">Same as a listed school</button></div>
     <div id="sr-new" class="stack" ${guess?'hidden':''}>
       <div class="f"><label for="sr-name">School name</label><input id="sr-name" name="name" maxlength="80" value="${esc(r.name)}"></div>
@@ -2718,7 +2857,7 @@ async function resolveSchoolReq(fd,id){const r=(S.admin?.reqs||[]).find(x=>x.id=
   try{
     if(fd.get('mode')!=='merge'){await db.doc('schools/'+sc.id).set({name:sc.name,city:sc.city,logo:'',createdAt:now(),requestedBy:r.uid||''});addSchools([sc])}
     const status=fd.get('mode')==='merge'?'merged':'approved';
-    const twins=(S.admin.reqs||[]).filter(x=>x.id===r.id||schoolNorm(x.name)===schoolNorm(r.name));
+    const twins=(S.admin.reqs||[]).filter(x=>x.id===r.id||schoolKey(x.name)===schoolKey(r.name));
     await Promise.all(twins.map(x=>db.doc('schoolRequests/'+x.id).update({status,schoolId:sc.id,schoolName:sc.name,reviewedAt:now()})));
     back();toast(status==='merged'?`Moved to ${sc.name}`:`${sc.name} added`);
   }catch(e){go.disabled=false;go.textContent='Try again';cfail(e)}
@@ -2751,7 +2890,7 @@ function vAdmin(){
     <div class="card list">${ok.length?ok.map(c=>row(c,false)).join(''):'<div class="empty">No approved coaches yet.</div>'}</div></section>
   <section class="sec"><h2>School requests <span class="muted small num">${(A.reqs||[]).length}</span></h2>
     <div class="card list">${!A.reqLoaded?'<div class="empty">Loading requests…</div>':A.reqErr?'<div class="empty"><b>Couldn’t load requests</b>Check that the new Firebase rules are published.</div>':(A.reqs||[]).length?A.reqs.map(r=>`<div class="arow"><div class="avatars"><span style="width:40px;height:40px;font-size:13px">${esc((r.name||'?')[0].toUpperCase())}</span></div>
-      <div style="min-width:0"><div class="t">${esc(r.name)}</div><div class="m">${esc(r.city||'No city given')}</div><div class="m">${esc(r.userName||'Someone')} · ${r.role==='coach'?'Coach':'Player'}${when(r)?' · '+when(r):''}</div></div>
+      <div style="min-width:0"><div class="t">${esc(r.name)}</div><div class="m">${esc(r.city||'No city given')}${schoolLike(r.name)?` · <span style="color:var(--gold);font-weight:700">Looks like ${esc(schoolLike(r.name).name)}</span>`:''}</div><div class="m">${esc(r.userName||'Someone')} · ${r.role==='coach'?'Coach':'Player'}${when(r)?' · '+when(r):''}</div></div>
       <div class="aact"><button class="btn sm primary" data-act="srReview" data-id="${r.id}">Review</button></div></div>`).join(''):'<div class="empty"><b>No requests</b>When someone’s school isn’t listed, their request appears here.</div>'}</div>
     <p class="small muted" style="margin:0">Adding a school gives it the standard teams (Men’s and Women’s, Varsity and JV, in Soccer, Basketball and Volleyball). Everyone who asked for it is moved onto it.</p></section>
   <section class="sec"><h2>Added schools <span class="muted small num">${SCHOOLS.filter(x=>x.added).length}</span></h2>
